@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      name="description"
+      content="Read-only architecture board shared from Loom."
+    />
+    <link rel="icon" href="assets/loom-logo-light%201.png" type="image/png" />
+    <title>Shared Architecture — Loom</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #0c0c0e;
+        color: #f4f4f6;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; background: #0c0c0e; }
+      .share-shell { width: min(1200px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 48px; }
+      .share-header { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-bottom: 1px solid #25252c; padding-bottom: 16px; }
+      .brand { display: block; flex: 0 0 auto; text-decoration: none; }
+      .brand-logo { display: block; width: 150px; height: auto; }
+      .readonly { color: #a1a1aa; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+      h1 { margin: 26px 0 8px; font-size: clamp(24px, 4vw, 36px); letter-spacing: -.03em; }
+      .summary, .status, .share-footer { color: #a1a1aa; font-size: 13px; line-height: 1.6; }
+      .status { min-height: 20px; margin: 0; }
+      .status.is-error { color: #fb7185; }
+      .private-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 12px; }
+      .private-actions a, .private-actions button { color: #93c5fd; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; font: inherit; }
+      .diagram-viewport { margin-top: 20px; overflow: auto; min-height: 260px; border: 1px solid #282832; border-radius: 20px; background: #111116; }
+      .diagram-viewport svg { display: block; width: 100%; min-width: 700px; min-height: 360px; }
+      .node-card { fill: #17171e; stroke-width: 2; }
+      .node-title { fill: #f4f4f6; font-size: 14px; font-weight: 650; }
+      .node-subtitle { fill: #a1a1aa; font-size: 10px; }
+      .node-status { font-size: 8px; font-weight: 700; }
+      .edge-line { stroke: #71717a; stroke-width: 2; }
+      .edge-label { fill: #c4c4cc; font-size: 9px; }
+      .components { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 22px; }
+      .component { border: 1px solid #282832; border-radius: 16px; padding: 14px; background: #121218; }
+      .component h2 { margin: 0; font-size: 13px; }
+      .component-tier { color: #60a5fa; font-size: 9px; font-weight: 750; letter-spacing: .1em; }
+      .component p { margin: 7px 0 0; color: #a1a1aa; font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
+      .share-footer { margin-top: 26px; border-top: 1px solid #25252c; padding-top: 14px; font-size: 11px; }
+      @media (max-width: 600px) {
+        .share-shell { width: min(100% - 20px, 1200px); padding-top: 18px; }
+        .diagram-viewport svg { min-width: 560px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="share-shell">
+      <header class="share-header">
+        <a class="brand" href="/" aria-label="Loom — Weave your thinking">
+          <img
+            class="brand-logo"
+            src="./assets/loom-logo-dark.svg"
+            alt="Loom — Weave your thinking"
+          />
+        </a>
+        <span class="readonly">Read-only share</span>
+      </header>
+      <main>
+        <p id="shareStatus" class="status" role="status" aria-live="polite">
+          Loading shared architecture...
+        </p>
+        <div id="privateShareActions" class="private-actions" hidden>
+          <a href="./index.html?signin=1" target="_blank" rel="noopener">
+            Sign in with an invited email
+          </a>
+          <button id="retryPrivateShare" type="button">Try again</button>
+        </div>
+        <h1 id="sharedTitle">Shared architecture</h1>
+        <p id="sharedSummary" class="summary"></p>
+        <div class="diagram-viewport">
+          <svg
+            id="architectureSvg"
+            role="img"
+            aria-label="Read-only architecture diagram"
+            xmlns="http://www.w3.org/2000/svg"
+          ></svg>
+        </div>
+        <section id="sharedComponents" class="components" aria-label="Architecture components"></section>
+      </main>
+      <footer class="share-footer">
+        This is a read-only view. Embedded file attachments are not included.
+      </footer>
+    </div>
+    <script type="module" src="./shared.js"></script>
+  </body>
+</html>

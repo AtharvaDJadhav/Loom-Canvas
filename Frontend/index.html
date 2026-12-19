@@ -1,0 +1,3145 @@
+<!doctype html>
+<html lang="en" class="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+    <link rel="icon" href="assets/loom-logo-light%201.png" type="image/png" />
+    <title>
+      Loom
+    </title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="Style.css" />
+  </head>
+  <body class="w-screen h-screen relative overflow-hidden">
+    <div
+      id="archflowLoader"
+      class="archflow-loader is-active"
+      aria-hidden="true"
+    >
+      <div class="archflow-loader__cols">
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+        <span class="archflow-loader__col"></span>
+      </div>
+      <svg
+        class="archflow-loader__logo"
+        viewBox="0 0 360 112"
+        role="img"
+        aria-label="Loom — Weave your thinking"
+      >
+        <defs>
+          <clipPath id="loom-loader-tile-clip" clipPathUnits="userSpaceOnUse">
+            <rect width="112" height="112" rx="28" />
+          </clipPath>
+        </defs>
+        <g class="archflow-loader__mark">
+          <rect width="112" height="112" rx="28" fill="#4F5BE0" />
+          <g clip-path="url(#loom-loader-tile-clip)">
+            <rect
+              class="archflow-loader__band archflow-loader__band--left"
+              x="22"
+              y="58"
+              width="72"
+              height="16"
+              rx="8"
+              fill="#C9CEFF"
+              stroke="#4F5BE0"
+              stroke-width="4"
+            />
+            <rect
+              class="archflow-loader__band archflow-loader__band--right"
+              x="22"
+              y="82"
+              width="72"
+              height="16"
+              rx="8"
+              fill="#C9CEFF"
+              stroke="#4F5BE0"
+              stroke-width="4"
+            />
+            <g
+              class="archflow-loader__vertical archflow-loader__vertical--first"
+            >
+              <path d="M30 98V26a8 8 0 0 1 16 0V98Z" fill="#fff" />
+              <rect x="30" y="56" width="16" height="20" fill="#fff" />
+            </g>
+            <g
+              class="archflow-loader__vertical archflow-loader__vertical--second"
+            >
+              <path d="M54 98V26a8 8 0 0 1 16 0V98Z" fill="#fff" />
+              <rect x="54" y="80" width="16" height="18" fill="#fff" />
+            </g>
+          </g>
+        </g>
+        <text
+          x="136"
+          y="70"
+          font-family="Inter, system-ui, Segoe UI, Arial, sans-serif"
+          font-size="52"
+          font-weight="500"
+          letter-spacing="-1.5"
+          fill="#FFFFFF"
+        >
+          Loom
+        </text>
+        <text
+          x="138"
+          y="94"
+          font-family="Inter, system-ui, Segoe UI, Arial, sans-serif"
+          font-size="12"
+          letter-spacing="1.6"
+          fill="#A9AEBF"
+        >
+          Weave your thinking
+        </text>
+      </svg>
+    </div>
+
+    <div data-barba="wrapper">
+      <main
+        data-barba="container"
+        data-barba-namespace="canvas"
+        class="w-screen h-screen"
+      >
+        <!-- Full-Viewport Interactive Architecture Canvas -->
+        <canvas id="archCanvas"></canvas>
+
+        <!-- Inline Floating Text / Node Editor Overlay -->
+        <textarea
+          id="inlineCanvasEditor"
+          rows="1"
+          aria-label="Inline note editor"
+          spellcheck="true"
+          class="hidden fixed z-40 rounded-xl px-3 py-1.5 text-sm font-medium focus:outline-none ring-2 ring-blue-500 shadow-2xl resize-none"
+          style="
+            background: var(--card-bg);
+            color: var(--label-primary);
+            border: 1px solid var(--glass-border);
+          "
+        ></textarea>
+
+        <!-- Floating Document Action Capsule -->
+        <div
+          id="docActionCapsule"
+          class="hidden fixed z-30 apple-glass rounded-full px-2 py-1.5 flex items-center gap-1 transition-all duration-150"
+        >
+          <button
+            id="btnDocOpen"
+            class="btn-ghost px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 text-blue-400"
+          >
+            <svg
+              class="w-3.5 h-3.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path
+                d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+              />
+            </svg>
+            Open
+          </button>
+          <button
+            id="btnDocDownload"
+            class="btn-ghost px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5"
+            style="color: var(--label-primary)"
+          >
+            <svg
+              class="w-3.5 h-3.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"
+              />
+            </svg>
+            Download
+          </button>
+          <button
+            id="btnDocDelete"
+            class="btn-ghost px-2.5 py-1 rounded-full text-xs font-medium text-rose-400"
+          >
+            Delete
+          </button>
+        </div>
+
+        <!-- Floating Sticky Note Toolbar -->
+        <div
+          id="stickyActionCapsule"
+          class="hidden fixed z-30 apple-glass rounded-full px-2.5 py-1.5 flex items-center gap-1.5 transition-all duration-150"
+        >
+          <button
+            data-sticky-bg="#fef08a"
+            data-sticky-fg="#1e1b18"
+            title="Warm Yellow"
+            class="sticky-color-btn w-4 h-4 rounded-full bg-yellow-200 border border-black/20 hover:scale-110 transition"
+          ></button>
+          <button
+            data-sticky-bg="#bae6fd"
+            data-sticky-fg="#0f172a"
+            title="Sky Blue"
+            class="sticky-color-btn w-4 h-4 rounded-full bg-sky-200 border border-black/20 hover:scale-110 transition"
+          ></button>
+          <button
+            data-sticky-bg="#bbf7d0"
+            data-sticky-fg="#14532d"
+            title="Mint Green"
+            class="sticky-color-btn w-4 h-4 rounded-full bg-green-200 border border-black/20 hover:scale-110 transition"
+          ></button>
+          <button
+            data-sticky-bg="#fecdd3"
+            data-sticky-fg="#4c0519"
+            title="Soft Rose"
+            class="sticky-color-btn w-4 h-4 rounded-full bg-rose-200 border border-black/20 hover:scale-110 transition"
+          ></button>
+          <button
+            data-sticky-bg="#e9d5ff"
+            data-sticky-fg="#3b0764"
+            title="Lavender"
+            class="sticky-color-btn w-4 h-4 rounded-full bg-purple-200 border border-black/20 hover:scale-110 transition"
+          ></button>
+          <button
+            data-sticky-bg="#27272a"
+            data-sticky-fg="#f4f4f6"
+            title="Charcoal Slate"
+            class="sticky-color-btn w-4 h-4 rounded-full bg-zinc-800 border border-white/25 hover:scale-110 transition"
+          ></button>
+
+          <div
+            class="w-px h-3.5 mx-0.5"
+            style="background: var(--glass-border)"
+          ></div>
+
+          <button
+            id="btnStickyFontDown"
+            title="Smaller Text"
+            class="btn-ghost w-6 h-6 rounded-full text-[11px] font-bold"
+            style="color: var(--label-primary)"
+          >
+            A-
+          </button>
+          <button
+            id="btnStickyFontUp"
+            title="Larger Text"
+            class="btn-ghost w-6 h-6 rounded-full text-[11px] font-bold"
+            style="color: var(--label-primary)"
+          >
+            A+
+          </button>
+
+          <div
+            class="w-px h-3.5 mx-0.5"
+            style="background: var(--glass-border)"
+          ></div>
+
+          <button
+            id="btnStickyEdit"
+            class="btn-ghost px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-blue-400"
+          >
+            Edit
+          </button>
+          <button
+            id="btnStickyDelete"
+            title="Delete Note"
+            class="btn-ghost w-6 h-6 rounded-full flex items-center justify-center text-rose-400 text-xs"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Top Floating HUD Header -->
+        <header
+          class="fixed top-3.5 left-3.5 right-3.5 z-30 flex items-center justify-between gap-2 pointer-events-none"
+        >
+          <!-- Left Pill: Sidebar Toggle + Board Title -->
+          <div
+            class="apple-glass rounded-full px-2 py-1.5 inline-flex items-center gap-1.5 w-fit max-w-[calc(100vw-130px)] pointer-events-auto"
+          >
+            <button
+              id="btnToggleDrawer"
+              title="Workspace Menu"
+              class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center shrink-0"
+              style="color: var(--label-primary)"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                viewBox="0 0 24 24"
+              >
+                <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </button>
+
+            <input
+              id="boardTitleInput"
+              type="text"
+              placeholder="Project name"
+              aria-label="Board Title"
+              class="bg-transparent text-[13.5px] font-semibold tracking-tight focus:outline-none rounded-md px-0.5 py-0.5 min-w-[48px] shrink"
+              style="color: var(--label-primary)"
+            />
+          </div>
+
+          <!-- Center Pill: Cleanup + Theme Toggle + AI Assist -->
+          <div
+            class="apple-glass rounded-full px-2 py-1.5 hidden md:flex items-center gap-1 pointer-events-auto"
+          >
+            <button
+              id="btnCleanup"
+              class="btn-ghost px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5"
+              style="color: var(--label-primary)"
+            >
+              <svg
+                class="w-3.5 h-3.5 text-sky-400"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path d="M4 6h16M4 12h10M4 18h14" />
+              </svg>
+              Cleanup
+            </button>
+
+            <button
+              id="btnThemeToggle"
+              title="Switch Theme"
+              class="btn-ghost w-8 h-8 rounded-full flex items-center justify-center"
+              style="color: var(--label-primary)"
+            >
+              <svg
+                id="iconSun"
+                class="w-4 h-4 hidden"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="12" cy="12" r="4" />
+                <path
+                  d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"
+                />
+              </svg>
+              <svg
+                id="iconMoon"
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+              </svg>
+            </button>
+
+            <button
+              id="btnAssist"
+              class="btn-ghost px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5"
+              style="color: var(--label-primary)"
+            >
+              <svg
+                class="w-3.5 h-3.5 text-indigo-400"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"
+                />
+              </svg>
+              Assist
+            </button>
+          </div>
+
+          <!-- Right Pill: Export -->
+          <div
+            id="exportMenuWrapper"
+            class="flex items-center gap-1.5 pointer-events-auto relative"
+          >
+            <button
+              id="btnImportMermaid"
+              type="button"
+              class="apple-glass px-3.5 py-1.5 rounded-full text-xs font-semibold transition hover:brightness-110 active:scale-[0.97]"
+              style="color: var(--label-primary)"
+            >
+              Import
+            </button>
+            <button
+              id="btnExportMenu"
+              type="button"
+              class="apple-glass px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition hover:brightness-110 active:scale-[0.97]"
+              style="color: var(--label-primary)"
+            >
+              <span>Export</span>
+              <svg
+                id="exportChevron"
+                class="w-3.5 h-3.5 opacity-70 transition-transform duration-200 pointer-events-none"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            <!-- Apple-Inspired Export Dropdown -->
+            <div
+              id="exportPopover"
+              class="hidden absolute right-0 top-11 w-64 apple-glass rounded-[20px] p-1.5 z-50 flex flex-col shadow-[0_20px_48px_rgba(0,0,0,0.42)] origin-top-right transition-all duration-200"
+              style="border: 1px solid var(--glass-border)"
+            >
+              <div class="px-3 pt-1.5 pb-1 flex items-center justify-between">
+                <span
+                  class="text-[11px] font-semibold tracking-tight"
+                  style="color: var(--label-secondary)"
+                  >Export Canvas</span
+                >
+                <span
+                  class="text-[10px] font-medium px-1.5 py-0.5 rounded-md"
+                  style="
+                    background: var(--glass-hover);
+                    color: var(--label-secondary);
+                  "
+                  >7 Formats</span
+                >
+              </div>
+
+              <button
+                id="expPng"
+                type="button"
+                class="btn-ghost w-full text-left px-2.5 py-2 rounded-[13px] text-[13px] font-medium flex items-center justify-between group"
+                style="color: var(--label-primary)"
+              >
+                <span class="flex items-center gap-2.5">
+                  <span
+                    class="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <rect x="3" y="3" width="18" height="18" rx="4" />
+                      <circle cx="8.5" cy="8.5" r="1.5" />
+                      <path d="M21 15l-5-5L5 21" />
+                    </svg>
+                  </span>
+                  <span class="flex flex-col leading-tight">
+                    <span class="font-semibold text-[13px]">PNG Image</span>
+                    <span
+                      class="text-[10.5px]"
+                      style="color: var(--label-secondary)"
+                      >2x Retina raster</span
+                    >
+                  </span>
+                </span>
+                <span
+                  class="text-[10px] font-mono px-1.5 py-0.5 rounded-md opacity-70"
+                  style="
+                    background: var(--glass-hover);
+                    color: var(--label-secondary);
+                  "
+                  >.png</span
+                >
+              </button>
+
+              <button
+                id="expSvg"
+                type="button"
+                class="btn-ghost w-full text-left px-2.5 py-2 rounded-[13px] text-[13px] font-medium flex items-center justify-between group"
+                style="color: var(--label-primary)"
+              >
+                <span class="flex items-center gap-2.5">
+                  <span
+                    class="w-7 h-7 rounded-lg bg-indigo-500/15 text-indigo-400 flex items-center justify-center shrink-0"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M12 19l7-7 3 3-7 7-3-3z" />
+                      <path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" />
+                      <path d="M2 2l7.586 7.586" />
+                    </svg>
+                  </span>
+                  <span class="flex flex-col leading-tight">
+                    <span class="font-semibold text-[13px]">SVG Vector</span>
+                    <span
+                      class="text-[10.5px]"
+                      style="color: var(--label-secondary)"
+                      >Infinite crisp scale</span
+                    >
+                  </span>
+                </span>
+                <span
+                  class="text-[10px] font-mono px-1.5 py-0.5 rounded-md opacity-70"
+                  style="
+                    background: var(--glass-hover);
+                    color: var(--label-secondary);
+                  "
+                  >.svg</span
+                >
+              </button>
+
+              <button
+                id="expPdf"
+                type="button"
+                class="btn-ghost w-full text-left px-2.5 py-2 rounded-[13px] text-[13px] font-medium flex items-center justify-between group"
+                style="color: var(--label-primary)"
+              >
+                <span class="flex items-center gap-2.5">
+                  <span
+                    class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"
+                      />
+                      <path d="M14 2v6h6" />
+                      <path d="M9 15h6" />
+                    </svg>
+                  </span>
+                  <span class="flex flex-col leading-tight">
+                    <span class="font-semibold text-[13px]">PDF Document</span>
+                    <span
+                      class="text-[10.5px]"
+                      style="color: var(--label-secondary)"
+                      >Print-ready sheet</span
+                    >
+                  </span>
+                </span>
+                <span
+                  class="text-[10px] font-mono px-1.5 py-0.5 rounded-md opacity-70"
+                  style="
+                    background: var(--glass-hover);
+                    color: var(--label-secondary);
+                  "
+                  >.pdf</span
+                >
+              </button>
+
+              <div
+                class="my-1 mx-2 h-px"
+                style="background: var(--glass-border)"
+              ></div>
+
+              <button
+                id="expMermaid"
+                type="button"
+                class="btn-ghost w-full text-left px-2.5 py-2 rounded-[13px] text-[13px] font-medium flex items-center justify-between group"
+                style="color: var(--label-primary)"
+              >
+                <span class="flex items-center gap-2.5">
+                  <span
+                    class="w-7 h-7 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <circle cx="18" cy="5" r="3" />
+                      <circle cx="6" cy="12" r="3" />
+                      <circle cx="18" cy="19" r="3" />
+                      <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98" />
+                    </svg>
+                  </span>
+                  <span class="flex flex-col leading-tight">
+                    <span class="font-semibold text-[13px]">Mermaid Code</span>
+                    <span
+                      class="text-[10.5px]"
+                      style="color: var(--label-secondary)"
+                      >GitHub & Notion docs</span
+                    >
+                  </span>
+                </span>
+                <span
+                  class="text-[10px] font-mono px-1.5 py-0.5 rounded-md opacity-70"
+                  style="
+                    background: var(--glass-hover);
+                    color: var(--label-secondary);
+                  "
+                  >.mmd</span
+                >
+              </button>
+
+              <button
+                id="expJson"
+                type="button"
+                class="btn-ghost w-full text-left px-2.5 py-2 rounded-[13px] text-[13px] font-medium flex items-center justify-between group"
+                style="color: var(--label-primary)"
+              >
+                <span class="flex items-center gap-2.5">
+                  <span
+                    class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M8 3H7a2 2 0 00-2 2v5a2 2 0 01-2 2 2 2 0 012 2v5a2 2 0 002 2h1"
+                      />
+                      <path
+                        d="M16 3h1a2 2 0 012 2v5a2 2 0 002 2 2 2 0 00-2 2v5a2 2 0 01-2 2h-1"
+                      />
+                    </svg>
+                  </span>
+                  <span class="flex flex-col leading-tight">
+                    <span class="font-semibold text-[13px]">Board JSON</span>
+                    <span
+                      class="text-[10.5px]"
+                      style="color: var(--label-secondary)"
+                      >Full editable backup</span
+                    >
+                  </span>
+                </span>
+                <span
+                  class="text-[10px] font-mono px-1.5 py-0.5 rounded-md opacity-70"
+                  style="
+                    background: var(--glass-hover);
+                    color: var(--label-secondary);
+                  "
+                  >.json</span
+                >
+              </button>
+
+              <button
+                id="expCopy"
+                type="button"
+                class="btn-ghost w-full text-left px-2.5 py-2 rounded-[13px] text-[13px] font-medium flex items-center justify-between group"
+                style="color: var(--label-primary)"
+              >
+                <span class="flex items-center gap-2.5">
+                  <span
+                    class="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <rect x="9" y="9" width="13" height="13" rx="2.5" />
+                      <path
+                        d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"
+                      />
+                    </svg>
+                  </span>
+                  <span class="flex flex-col leading-tight">
+                    <span class="font-semibold text-[13px]">Copy Snapshot</span>
+                    <span
+                      class="text-[10.5px]"
+                      style="color: var(--label-secondary)"
+                      >Markdown & Mermaid</span
+                    >
+                  </span>
+                </span>
+                <span
+                  class="text-[10px] font-mono px-1.5 py-0.5 rounded-md opacity-70"
+                  style="
+                    background: var(--glass-hover);
+                    color: var(--label-secondary);
+                  "
+                  >⌘C</span
+                >
+              </button>
+
+              <button
+                id="expArchitectureDoc"
+                type="button"
+                class="btn-ghost w-full text-left px-2.5 py-2 rounded-[13px] text-[13px] font-medium flex items-center justify-between group"
+                style="color: var(--label-primary)"
+              >
+                <span class="flex items-center gap-2.5">
+                  <span
+                    class="w-7 h-7 rounded-lg bg-violet-500/15 text-violet-400 flex items-center justify-center shrink-0"
+                  >
+                    <svg
+                      class="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.9"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"
+                      />
+                      <path d="M14 2v6h6M8 13h8M8 17h8" />
+                    </svg>
+                  </span>
+                  <span class="flex flex-col leading-tight">
+                    <span class="font-semibold text-[13px]"
+                      >Architecture Doc</span
+                    >
+                    <span
+                      class="text-[10.5px]"
+                      style="color: var(--label-secondary)"
+                      >Overview, flows & risks</span
+                    >
+                  </span>
+                </span>
+                <span
+                  class="text-[10px] font-mono px-1.5 py-0.5 rounded-md opacity-70"
+                  style="
+                    background: var(--glass-hover);
+                    color: var(--label-secondary);
+                  "
+                  >.md</span
+                >
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <!-- Workspace sidebar -->
+        <aside
+          id="leftWorkspaceDrawer"
+          class="workspace-sidebar fixed top-3 bottom-3 left-3 z-40 apple-glass rounded-[24px] p-3 flex flex-col justify-between"
+          aria-label="Workspace sidebar"
+          aria-hidden="true"
+        >
+          <div class="workspace-sidebar__body">
+            <div class="sidebar-brand">
+              <svg
+                class="sidebar-brand__logo sidebar-brand__logo--light"
+                viewBox="0 0 360 112"
+                role="img"
+                aria-label="Loom"
+              >
+                <rect width="112" height="112" rx="28" fill="#4F5BE0" />
+                <path d="M30 98V26a8 8 0 0 1 16 0V98Z" fill="#fff" />
+                <path d="M54 98V26a8 8 0 0 1 16 0V98Z" fill="#fff" />
+                <rect
+                  x="22"
+                  y="58"
+                  width="72"
+                  height="16"
+                  rx="8"
+                  fill="#C9CEFF"
+                  stroke="#4F5BE0"
+                  stroke-width="4"
+                />
+                <rect
+                  x="22"
+                  y="82"
+                  width="72"
+                  height="16"
+                  rx="8"
+                  fill="#C9CEFF"
+                  stroke="#4F5BE0"
+                  stroke-width="4"
+                />
+                <rect x="30" y="56" width="16" height="20" fill="#fff" />
+                <rect x="54" y="80" width="16" height="18" fill="#fff" />
+                <text
+                  x="136"
+                  y="70"
+                  font-family="Inter, system-ui, Segoe UI, Arial, sans-serif"
+                  font-size="52"
+                  font-weight="650"
+                  letter-spacing="-1.5"
+                  fill="#1F2230"
+                >
+                  Loom
+                </text>
+              </svg>
+              <svg
+                class="sidebar-brand__logo sidebar-brand__logo--dark"
+                viewBox="0 0 360 112"
+                role="img"
+                aria-label="Loom"
+              >
+                <rect width="112" height="112" rx="28" fill="#4F5BE0" />
+                <path d="M30 98V26a8 8 0 0 1 16 0V98Z" fill="#fff" />
+                <path d="M54 98V26a8 8 0 0 1 16 0V98Z" fill="#fff" />
+                <rect
+                  x="22"
+                  y="58"
+                  width="72"
+                  height="16"
+                  rx="8"
+                  fill="#C9CEFF"
+                  stroke="#4F5BE0"
+                  stroke-width="4"
+                />
+                <rect
+                  x="22"
+                  y="82"
+                  width="72"
+                  height="16"
+                  rx="8"
+                  fill="#C9CEFF"
+                  stroke="#4F5BE0"
+                  stroke-width="4"
+                />
+                <rect x="30" y="56" width="16" height="20" fill="#fff" />
+                <rect x="54" y="80" width="16" height="18" fill="#fff" />
+                <text
+                  x="136"
+                  y="70"
+                  font-family="Inter, system-ui, Segoe UI, Arial, sans-serif"
+                  font-size="52"
+                  font-weight="650"
+                  letter-spacing="-1.5"
+                  fill="#FFFFFF"
+                >
+                  Loom
+                </text>
+              </svg>
+              <button
+                id="btnCloseDrawer"
+                type="button"
+                title="Close sidebar"
+                aria-label="Close sidebar"
+                class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center"
+                style="color: var(--label-secondary)"
+              >
+                <svg
+                  class="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            <button
+              id="btnNewBlankCanvas"
+              type="button"
+              class="sidebar-primary-action"
+            >
+              <svg
+                class="w-4 h-4 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                viewBox="0 0 24 24"
+              >
+                <path stroke-linecap="round" d="M12 5v14M5 12h14" />
+              </svg>
+              New local canvas
+            </button>
+
+            <button
+              id="btnNewCloudBoard"
+              type="button"
+              class="sidebar-secondary-action"
+              style="color: var(--label-primary)"
+            >
+              <svg
+                class="w-4 h-4 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                viewBox="0 0 24 24"
+              >
+                <path d="M7 18a4 4 0 010-8 5 5 0 0110 0 3 3 0 010 6H7z" />
+                <path d="M12 8v7M9 11l3-3 3 3" />
+              </svg>
+              New Cloud Board
+            </button>
+
+            <button
+              id="btnMyBoards"
+              type="button"
+              class="sidebar-secondary-action sidebar-my-boards"
+              style="color: var(--label-secondary)"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <path d="M8 8h8M8 12h5" />
+              </svg>
+              My Boards
+            </button>
+
+            <div
+              class="sidebar-share-group"
+              role="group"
+              aria-label="Board sharing tools"
+            >
+              <button
+                id="btnShareBoard"
+                type="button"
+                class="sidebar-share-action"
+                title="Share board"
+                aria-label="Share board"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <circle cx="18" cy="5" r="3" />
+                  <circle cx="6" cy="12" r="3" />
+                  <circle cx="18" cy="19" r="3" />
+                  <path d="m8.7 10.7 6.6-4.4M8.7 13.3l6.6 4.4" />
+                </svg>
+                <span>Share</span>
+              </button>
+              <button
+                id="btnBoardHistory"
+                type="button"
+                class="sidebar-share-action"
+                title="Version history"
+                aria-label="Version history"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M12 7v5l3 2"
+                  />
+                </svg>
+                <span>History</span>
+              </button>
+            </div>
+
+            <section id="sidePaneCanvases" class="sidebar-library">
+              <div class="sidebar-library__heading">
+                <div>
+                  <h2>Recent canvases</h2>
+                  <span id="sidebarBoardCount" class="sidebar-library__count"
+                    >0 boards</span
+                  >
+                </div>
+              </div>
+              <label class="sidebar-search">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  aria-hidden="true"
+                >
+                  <circle cx="10.8" cy="10.8" r="6.8" />
+                  <path stroke-linecap="round" d="m16 16 4.5 4.5" />
+                </svg>
+                <input
+                  id="boardSearchInput"
+                  type="search"
+                  placeholder="Search canvases"
+                  aria-label="Search canvases"
+                  autocomplete="off"
+                />
+              </label>
+              <div id="savedCanvasesList" class="sidebar-board-list"></div>
+            </section>
+          </div>
+
+          <div class="sidebar-profile">
+            <button
+              id="btnOpenAuthModal"
+              type="button"
+              class="sidebar-profile__button"
+              aria-label="Open account"
+            >
+              <div id="sidebarUserAvatar" class="sidebar-profile__avatar">
+                G
+              </div>
+              <div class="sidebar-profile__identity">
+                <span id="sidebarUserName" class="sidebar-profile__name"
+                  >Guest Architect</span
+                >
+                <span id="sidebarUserEmail" class="sidebar-profile__email"
+                  >Sign in to sync</span
+                >
+              </div>
+            </button>
+
+            <button
+              id="btnOpenSettingsPopover"
+              type="button"
+              title="Settings"
+              aria-label="Open settings"
+              class="sidebar-settings-button"
+              style="color: var(--label-secondary)"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"
+                />
+              </svg>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Anchored Minimal Settings Popover -->
+        <div
+          id="settingsPopover"
+          class="workspace-settings-menu hidden fixed left-4 sm:left-[276px] bottom-3 z-50 apple-glass rounded-[22px] p-3 flex flex-col gap-2 shadow-2xl"
+        >
+          <div class="flex items-center justify-between px-1">
+            <span
+              class="text-xs font-semibold"
+              style="color: var(--label-primary)"
+              >Settings</span
+            >
+            <button
+              id="btnCloseSettingsPopover"
+              class="btn-ghost w-6 h-6 rounded-full flex items-center justify-center"
+              style="color: var(--label-secondary)"
+            >
+              <svg
+                class="w-3.5 h-3.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                viewBox="0 0 24 24"
+              >
+                <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="flex flex-col text-xs">
+            <!-- Theme -->
+            <div
+              class="py-2 px-1 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.06]"
+            >
+              <span style="color: var(--label-secondary)">Theme</span>
+              <div
+                class="flex items-center rounded-full p-0.5"
+                style="background: var(--glass-hover)"
+              >
+                <button
+                  id="btnSetDark"
+                  class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition"
+                >
+                  Dark
+                </button>
+                <button
+                  id="btnSetLight"
+                  class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition"
+                >
+                  Light
+                </button>
+              </div>
+            </div>
+
+            <details class="sidebar-settings-advanced">
+              <summary>Workspace preferences</summary>
+              <div class="flex flex-col text-xs">
+                <!-- Canvas Grid -->
+                <div
+                  class="py-2 px-1 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.06]"
+                >
+                  <span style="color: var(--label-secondary)">Grid</span>
+                  <div
+                    class="flex items-center rounded-full p-0.5"
+                    style="background: var(--glass-hover)"
+                  >
+                    <button
+                      data-grid-mode="dots"
+                      class="grid-mode-btn px-2 py-0.5 rounded-full text-[11px] font-semibold transition"
+                    >
+                      Dots
+                    </button>
+                    <button
+                      data-grid-mode="lines"
+                      class="grid-mode-btn px-2 py-0.5 rounded-full text-[11px] font-semibold transition"
+                    >
+                      Lines
+                    </button>
+                    <button
+                      data-grid-mode="off"
+                      class="grid-mode-btn px-2 py-0.5 rounded-full text-[11px] font-semibold transition"
+                    >
+                      Off
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Arrow Style -->
+                <div
+                  class="py-2 px-1 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.06]"
+                >
+                  <span style="color: var(--label-secondary)">Arrows</span>
+                  <div
+                    class="flex items-center rounded-full p-0.5"
+                    style="background: var(--glass-hover)"
+                  >
+                    <button
+                      data-arrow-style="curved"
+                      class="arrow-style-btn px-2 py-0.5 rounded-full text-[11px] font-semibold transition"
+                    >
+                      Curved
+                    </button>
+                    <button
+                      data-arrow-style="straight"
+                      class="arrow-style-btn px-2 py-0.5 rounded-full text-[11px] font-semibold transition"
+                    >
+                      Straight
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Snap to Grid -->
+                <div
+                  class="py-2 px-1 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.06]"
+                >
+                  <span style="color: var(--label-secondary)"
+                    >Snap to Grid</span
+                  >
+                  <button
+                    id="btnToggleSnap"
+                    class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition"
+                    style="background: var(--glass-hover)"
+                  >
+                    Off
+                  </button>
+                </div>
+
+                <!-- Auto-Save -->
+                <div class="py-2 px-1 flex items-center justify-between">
+                  <span style="color: var(--label-secondary)">Auto-Save</span>
+                  <button
+                    id="btnToggleAutoSave"
+                    class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition"
+                    style="background: var(--glass-hover)"
+                  >
+                    On
+                  </button>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- Bottom Row: Sign Out + Trash Icon (Delete) + Info Icon (Terms) -->
+          <div
+            class="pt-1.5 border-t border-black/[0.06] dark:border-white/[0.06] flex items-center justify-between"
+          >
+            <button
+              id="btnSettingsSignOut"
+              class="btn-ghost px-2.5 py-1 rounded-full text-[11px] font-medium"
+              style="color: var(--label-primary)"
+            >
+              Sign out
+            </button>
+
+            <div class="flex items-center gap-1">
+              <button
+                id="btnSettingsDeleteAcc"
+                title="Delete account"
+                class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center text-rose-400"
+              >
+                <svg
+                  class="w-3.5 h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"
+                  />
+                </svg>
+              </button>
+
+              <button
+                id="btnOpenTerms"
+                title="Terms & Conditions"
+                class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center"
+                style="color: var(--label-secondary)"
+              >
+                <svg
+                  class="w-3.5 h-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  viewBox="0 0 24 24"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path stroke-linecap="round" d="M12 16v-4M12 8h.01" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sub-Toolbar for Pen Tool -->
+        <div
+          id="penToolBar"
+          class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-30 apple-glass rounded-full px-3 py-1.5 flex items-center gap-2"
+        >
+          <button
+            data-pen-color="#3b82f6"
+            class="pen-swatch w-5 h-5 rounded-full bg-blue-500 ring-2 ring-white"
+          ></button>
+          <button
+            data-pen-color="#10b981"
+            class="pen-swatch w-5 h-5 rounded-full bg-emerald-500"
+          ></button>
+          <button
+            data-pen-color="#f59e0b"
+            class="pen-swatch w-5 h-5 rounded-full bg-amber-500"
+          ></button>
+          <button
+            data-pen-color="#f43f5e"
+            class="pen-swatch w-5 h-5 rounded-full bg-rose-500"
+          ></button>
+          <button
+            data-pen-color="#e4e4e7"
+            class="pen-swatch w-5 h-5 rounded-full bg-zinc-200"
+          ></button>
+          <div
+            class="w-px h-4 mx-0.5"
+            style="background: var(--glass-border)"
+          ></div>
+          <button
+            data-pen-size="2"
+            class="pen-size-btn px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-600 text-white"
+          >
+            Thin
+          </button>
+          <button
+            data-pen-size="5"
+            class="pen-size-btn px-2 py-0.5 rounded-full text-[11px] font-semibold"
+            style="color: var(--label-secondary)"
+          >
+            Med
+          </button>
+          <button
+            data-pen-size="10"
+            class="pen-size-btn px-2 py-0.5 rounded-full text-[11px] font-semibold"
+            style="color: var(--label-secondary)"
+          >
+            Bold
+          </button>
+          <div
+            class="w-px h-4 mx-0.5"
+            style="background: var(--glass-border)"
+          ></div>
+          <button
+            id="btnPenEraser"
+            type="button"
+            title="Eraser"
+            aria-pressed="false"
+            class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center"
+            style="color: var(--label-secondary)"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M7 21h10" />
+              <path
+                d="M4.5 16.5l9-9a2.12 2.12 0 013 0l1 1a2.12 2.12 0 010 3l-9 9H7l-2.5-2.5a1 1 0 010-1.5z"
+              />
+              <path d="M12 8l4 4" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Floating Apple-Glass Text Inspector -->
+        <div
+          id="textToolBar"
+          class="text-inspector hidden fixed bottom-20 left-1/2 z-30 apple-glass"
+        >
+          <div class="text-inspector__row">
+            <label class="text-inspector__label" for="textFontSelect"
+              >Font</label
+            >
+            <select id="textFontSelect" class="text-inspector__select">
+              <option value="Inter">Inter</option>
+              <option value="SF Mono">Mono</option>
+              <option value="Georgia">Serif</option>
+              <option value="Playfair Display">Display</option>
+              <option value="Space Grotesk">Grotesk</option>
+            </select>
+          </div>
+
+          <div class="text-inspector__row text-inspector__row--compact">
+            <span class="text-inspector__label">Size</span>
+            <button
+              id="btnTextSizeDown"
+              type="button"
+              class="text-inspector__icon"
+            >
+              −
+            </button>
+            <input
+              id="textSizeReadout"
+              type="number"
+              min="12"
+              max="96"
+              step="1"
+              class="text-inspector__number"
+              aria-label="Font size"
+            />
+            <button
+              id="btnTextSizeUp"
+              type="button"
+              class="text-inspector__icon"
+            >
+              +
+            </button>
+            <button data-size="16" type="button" class="text-size-preset">
+              S
+            </button>
+            <button data-size="20" type="button" class="text-size-preset">
+              M
+            </button>
+            <button data-size="28" type="button" class="text-size-preset">
+              L
+            </button>
+            <button data-size="40" type="button" class="text-size-preset">
+              XL
+            </button>
+          </div>
+
+          <div class="text-inspector__row text-inspector__row--compact">
+            <span class="text-inspector__label">Style</span>
+            <button id="btnFmtBold" type="button" class="text-inspector__icon">
+              B
+            </button>
+            <button
+              id="btnFmtItalic"
+              type="button"
+              class="text-inspector__icon italic"
+            >
+              I
+            </button>
+            <button
+              id="btnFmtUnderline"
+              type="button"
+              class="text-inspector__icon underline"
+            >
+              U
+            </button>
+          </div>
+
+          <div class="text-inspector__row text-inspector__row--compact">
+            <span class="text-inspector__label">Align</span>
+            <button
+              data-align="left"
+              type="button"
+              class="text-align-btn text-inspector__icon"
+            >
+              L
+            </button>
+            <button
+              data-align="center"
+              type="button"
+              class="text-align-btn text-inspector__icon"
+            >
+              C
+            </button>
+            <button
+              data-align="right"
+              type="button"
+              class="text-align-btn text-inspector__icon"
+            >
+              R
+            </button>
+          </div>
+
+          <div class="text-inspector__row">
+            <label class="text-inspector__label" for="textLineHeightInput"
+              >Line</label
+            >
+            <input
+              id="textLineHeightInput"
+              type="range"
+              min="1.1"
+              max="2"
+              step="0.05"
+            />
+            <output id="textLineHeightReadout">1.35</output>
+          </div>
+
+          <div class="text-inspector__row">
+            <label class="text-inspector__label" for="textLetterSpacingInput"
+              >Tracking</label
+            >
+            <input
+              id="textLetterSpacingInput"
+              type="range"
+              min="-1"
+              max="8"
+              step="0.25"
+            />
+            <output id="textLetterSpacingReadout">0</output>
+          </div>
+
+          <div class="text-inspector__row text-inspector__row--compact">
+            <label class="text-inspector__label" for="textColorInput"
+              >Text</label
+            >
+            <input
+              id="textColorInput"
+              type="color"
+              class="text-inspector__color"
+            />
+            <button
+              data-ink-color="#F5F5F7"
+              type="button"
+              class="text-ink-swatch text-inspector__swatch"
+              style="background: #f5f5f7"
+            ></button>
+            <button
+              data-ink-color="#60A5FA"
+              type="button"
+              class="text-ink-swatch text-inspector__swatch"
+              style="background: #60a5fa"
+            ></button>
+            <button
+              data-ink-color="#34D399"
+              type="button"
+              class="text-ink-swatch text-inspector__swatch"
+              style="background: #34d399"
+            ></button>
+            <button
+              data-ink-color="#FBBF24"
+              type="button"
+              class="text-ink-swatch text-inspector__swatch"
+              style="background: #fbbf24"
+            ></button>
+            <button
+              data-ink-color="#FB7185"
+              type="button"
+              class="text-inspector__swatch text-ink-swatch"
+              style="background: #fb7185"
+            ></button>
+          </div>
+
+          <div class="text-inspector__row text-inspector__row--compact">
+            <label class="text-inspector__label" for="textFillInput"
+              >Fill</label
+            >
+            <input
+              id="textFillInput"
+              type="color"
+              class="text-inspector__color"
+            />
+            <button
+              data-fill-color="transparent"
+              type="button"
+              id="btnTextNoFill"
+              class="text-inspector__no-fill"
+            >
+              No Fill
+            </button>
+            <button
+              data-fill-color="rgba(59,130,246,0.18)"
+              type="button"
+              class="text-fill-swatch text-inspector__swatch"
+              style="background: rgba(59, 130, 246, 0.18)"
+            ></button>
+            <button
+              data-fill-color="rgba(245,158,11,0.18)"
+              type="button"
+              class="text-fill-swatch text-inspector__swatch"
+              style="background: rgba(245, 158, 11, 0.18)"
+            ></button>
+            <button
+              data-fill-color="rgba(16,185,129,0.18)"
+              type="button"
+              class="text-fill-swatch text-inspector__swatch"
+              style="background: rgba(16, 185, 129, 0.18)"
+            ></button>
+            <button
+              data-fill-color="rgba(244,63,94,0.18)"
+              type="button"
+              class="text-fill-swatch text-inspector__swatch"
+              style="background: rgba(244, 63, 94, 0.18)"
+            ></button>
+          </div>
+
+          <div class="text-inspector__row">
+            <label class="text-inspector__label" for="textCornerRadiusInput"
+              >Radius</label
+            >
+            <input
+              id="textCornerRadiusInput"
+              type="range"
+              min="0"
+              max="24"
+              step="1"
+            />
+            <output id="textCornerRadiusReadout">12</output>
+          </div>
+        </div>
+
+        <!-- Bottom Floating Smooth Tool Dock (with Undo / Redo & Page Size / Zoom) -->
+        <div
+          id="bottomToolDock"
+          class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 apple-glass rounded-full px-2 py-1.5 flex items-center gap-1 max-w-[96vw]"
+        >
+          <!-- Select -->
+          <button
+            data-tool="select"
+            title="Select & Move (V)"
+            class="tool-btn active w-9 h-9 rounded-full flex items-center justify-center"
+            style="color: var(--label-primary)"
+          >
+            <svg
+              class="w-[18px] h-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M5.5 3.5L18.5 11.5L12 13.5L9 19.5L5.5 3.5Z" />
+            </svg>
+          </button>
+
+          <!-- Pan -->
+          <button
+            data-tool="pan"
+            title="Pan Canvas (H / Space)"
+            class="tool-btn w-9 h-9 rounded-full flex items-center justify-center"
+            style="color: var(--label-primary)"
+          >
+            <svg
+              class="w-[18px] h-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M18 11V6a2 2 0 00-4 0v4M14 10V4a2 2 0 00-4 0v6M10 10.5V6a2 2 0 00-4 0v8"
+              />
+              <path
+                d="M18 8a2 2 0 114 0v6a8 8 0 01-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 012.83-2.82L7 15"
+              />
+            </svg>
+          </button>
+
+          <div
+            class="w-px h-5 mx-0.5"
+            style="background: var(--glass-border)"
+          ></div>
+
+          <!-- Add Service Node -->
+          <button
+            data-tool="node"
+            title="Add Architecture Card (N)"
+            class="tool-btn w-9 h-9 rounded-full flex items-center justify-center"
+            style="color: var(--label-primary)"
+          >
+            <svg
+              class="w-[18px] h-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3.5" y="4.5" width="17" height="15" rx="3.5" />
+              <path d="M12 9v6M9 12h6" />
+            </svg>
+          </button>
+
+          <!-- Connect Arrow -->
+          <button
+            data-tool="connect"
+            title="Connect Nodes (C)"
+            class="tool-btn w-9 h-9 rounded-full flex items-center justify-center"
+            style="color: var(--label-primary)"
+          >
+            <svg
+              class="w-[18px] h-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="5.5" cy="18.5" r="2.5" />
+              <path d="M15 5h4v4" />
+              <path d="M7.5 16.5L19 5" />
+            </svg>
+          </button>
+
+          <!-- Sticky Note -->
+          <button
+            data-tool="sticky"
+            title="Sticky Note (S)"
+            class="tool-btn w-9 h-9 rounded-full flex items-center justify-center"
+            style="color: var(--label-primary)"
+          >
+            <svg
+              class="w-[18px] h-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M15.5 3.5H6.5a3 3 0 00-3 3v11a3 3 0 003 3h8l6-6v-8a3 3 0 00-3-3z"
+              />
+              <path d="M14.5 20.5v-5a1 1 0 011-1h5" />
+            </svg>
+          </button>
+
+          <!-- Text Label -->
+          <button
+            data-tool="text"
+            title="Text Box (T)"
+            class="tool-btn w-9 h-9 rounded-full flex items-center justify-center"
+            style="color: var(--label-primary)"
+          >
+            <svg
+              class="w-[18px] h-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M5 6V4.5h14V6" />
+              <path d="M12 4.5v15" />
+              <path d="M9.5 19.5h5" />
+            </svg>
+          </button>
+
+          <!-- Freehand Pen -->
+          <button
+            data-tool="pen"
+            title="Freehand Pen (P)"
+            class="tool-btn w-9 h-9 rounded-full flex items-center justify-center"
+            style="color: var(--label-primary)"
+          >
+            <svg
+              class="w-[18px] h-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
+          </button>
+
+          <!-- Attach File / Doc -->
+          <button
+            id="btnAttachDocTool"
+            title="Add Document or Image"
+            class="tool-btn w-9 h-9 rounded-full flex items-center justify-center"
+            style="color: var(--label-primary)"
+          >
+            <svg
+              class="w-[18px] h-[18px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"
+              />
+            </svg>
+          </button>
+          <input id="globalDocFileInput" type="file" multiple class="hidden" />
+
+          <div
+            class="w-px h-5 mx-0.5"
+            style="background: var(--glass-border)"
+          ></div>
+
+          <!-- Undo & Redo -->
+          <button
+            id="btnUndo"
+            title="Undo (⌘Z)"
+            class="btn-ghost w-8 h-8 rounded-full flex items-center justify-center"
+            style="color: var(--label-primary)"
+          >
+            <svg
+              class="w-[16px] h-[16px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M9 14L4 9l5-5" />
+              <path d="M4 9h10.5a5.5 5.5 0 010 11H11" />
+            </svg>
+          </button>
+          <button
+            id="btnRedo"
+            title="Redo (⇧⌘Z)"
+            class="btn-ghost w-8 h-8 rounded-full flex items-center justify-center"
+            style="color: var(--label-primary)"
+          >
+            <svg
+              class="w-[16px] h-[16px]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M15 14l5-5-5-5" />
+              <path d="M20 9H9.5a5.5 5.5 0 000 11H13" />
+            </svg>
+          </button>
+
+          <div
+            class="w-px h-5 mx-0.5 hidden sm:block"
+            style="background: var(--glass-border)"
+          ></div>
+
+          <!-- Page Size / Zoom Controls -->
+          <div class="hidden sm:flex items-center gap-0.5 pl-0.5 pr-1">
+            <button
+              id="btnZoomOut"
+              title="Zoom Out"
+              class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center"
+              style="color: var(--label-secondary)"
+            >
+              <svg
+                class="w-3.5 h-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+              >
+                <path d="M5 12h14" />
+              </svg>
+            </button>
+            <button
+              id="btnZoomReset"
+              title="Reset Zoom to 100%"
+              class="btn-ghost px-2 h-7 rounded-full text-[11px] font-semibold tabular-nums"
+              style="color: var(--label-primary)"
+            >
+              <span id="zoomReadout">100%</span>
+            </button>
+            <button
+              id="btnZoomIn"
+              title="Zoom In"
+              class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center"
+              style="color: var(--label-secondary)"
+            >
+              <svg
+                class="w-3.5 h-3.5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+              >
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Context Inspector Drawer (for Architecture Cards & Arrows) -->
+        <aside
+          id="rightInspector"
+          class="hidden fixed top-16 right-3.5 z-30 w-72 apple-glass rounded-[24px] p-4 flex flex-col gap-3 max-h-[80vh] overflow-y-auto no-scrollbar"
+        >
+          <div class="flex items-center justify-between">
+            <span
+              id="inspectorHeaderTitle"
+              class="text-xs font-bold uppercase tracking-wider"
+              style="color: var(--label-secondary)"
+              >Node Details</span
+            >
+            <button
+              id="btnCloseInspector"
+              class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center"
+              style="color: var(--label-secondary)"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div id="nodeInspectorFields" class="flex flex-col gap-2.5">
+            <div>
+              <label
+                class="text-[11px] font-medium block mb-1"
+                style="color: var(--label-secondary)"
+                >Title</label
+              >
+              <input
+                id="inspTitle"
+                type="text"
+                class="w-full rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none ring-1 ring-white/10 focus:ring-blue-500"
+                style="background: var(--pill-bg); color: var(--label-primary)"
+              />
+            </div>
+
+            <div>
+              <label
+                class="text-[11px] font-medium block mb-1"
+                style="color: var(--label-secondary)"
+                >Subtitle / Stack</label
+              >
+              <input
+                id="inspSubtitle"
+                type="text"
+                class="w-full rounded-xl px-3 py-1.5 text-xs focus:outline-none ring-1 ring-white/10 focus:ring-blue-500"
+                style="background: var(--pill-bg); color: var(--label-primary)"
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label
+                  class="text-[11px] font-medium block mb-1"
+                  style="color: var(--label-secondary)"
+                  >Tier</label
+                >
+                <select
+                  id="inspTier"
+                  class="w-full rounded-xl px-2.5 py-1.5 text-xs focus:outline-none"
+                  style="
+                    background: var(--pill-bg);
+                    color: var(--label-primary);
+                  "
+                >
+                  <option value="CLIENT">CLIENT</option>
+                  <option value="EDGE">EDGE</option>
+                  <option value="SERVICE">SERVICE</option>
+                  <option value="ASYNC">ASYNC</option>
+                  <option value="DATA">DATA</option>
+                  <option value="EXTERNAL">EXTERNAL</option>
+                </select>
+              </div>
+              <div>
+                <label
+                  class="text-[11px] font-medium block mb-1"
+                  style="color: var(--label-secondary)"
+                  >Accent</label
+                >
+                <div class="flex items-center gap-1.5 pt-1">
+                  <button
+                    data-node-color="#3b82f6"
+                    class="insp-color-btn w-5 h-5 rounded-full bg-blue-500"
+                  ></button>
+                  <button
+                    data-node-color="#10b981"
+                    class="insp-color-btn w-5 h-5 rounded-full bg-emerald-500"
+                  ></button>
+                  <button
+                    data-node-color="#8b5cf6"
+                    class="insp-color-btn w-5 h-5 rounded-full bg-violet-500"
+                  ></button>
+                  <button
+                    data-node-color="#f59e0b"
+                    class="insp-color-btn w-5 h-5 rounded-full bg-amber-500"
+                  ></button>
+                  <button
+                    data-node-color="#f43f5e"
+                    class="insp-color-btn w-5 h-5 rounded-full bg-rose-500"
+                  ></button>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label
+                class="text-[11px] font-medium block mb-1"
+                style="color: var(--label-secondary)"
+                >Technologies</label
+              >
+              <div id="inspTechnologies" class="technology-picker">
+                <button
+                  type="button"
+                  class="technology-option"
+                  data-technology="PostgreSQL"
+                  aria-pressed="false"
+                >
+                  <span
+                    class="technology-icon technology-icon--postgres"
+                    aria-hidden="true"
+                    >PG</span
+                  >
+                  <span>Postgres</span>
+                </button>
+                <button
+                  type="button"
+                  class="technology-option"
+                  data-technology="Redis"
+                  aria-pressed="false"
+                >
+                  <span
+                    class="technology-icon technology-icon--redis"
+                    aria-hidden="true"
+                    >R</span
+                  >
+                  <span>Redis</span>
+                </button>
+                <button
+                  type="button"
+                  class="technology-option"
+                  data-technology="Kafka"
+                  aria-pressed="false"
+                >
+                  <span
+                    class="technology-icon technology-icon--kafka"
+                    aria-hidden="true"
+                    >K</span
+                  >
+                  <span>Kafka</span>
+                </button>
+                <button
+                  type="button"
+                  class="technology-option"
+                  data-technology="S3"
+                  aria-pressed="false"
+                >
+                  <span
+                    class="technology-icon technology-icon--s3"
+                    aria-hidden="true"
+                    >S3</span
+                  >
+                  <span>S3</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label
+                  for="inspStatus"
+                  class="text-[11px] font-medium block mb-1"
+                  style="color: var(--label-secondary)"
+                  >Status</label
+                >
+                <select
+                  id="inspStatus"
+                  class="w-full rounded-xl px-2.5 py-1.5 text-xs focus:outline-none"
+                  style="
+                    background: var(--pill-bg);
+                    color: var(--label-primary);
+                  "
+                >
+                  <option value="Planned">Planned</option>
+                  <option value="Live">Live</option>
+                  <option value="Deprecated">Deprecated</option>
+                </select>
+              </div>
+              <div>
+                <label
+                  for="inspOwner"
+                  class="text-[11px] font-medium block mb-1"
+                  style="color: var(--label-secondary)"
+                  >Owner</label
+                >
+                <input
+                  id="inspOwner"
+                  type="text"
+                  maxlength="120"
+                  placeholder="Team or person"
+                  class="w-full rounded-xl px-3 py-1.5 text-xs focus:outline-none"
+                  style="
+                    background: var(--pill-bg);
+                    color: var(--label-primary);
+                  "
+                />
+              </div>
+            </div>
+
+            <div>
+              <label
+                for="inspLinks"
+                class="text-[11px] font-medium block mb-1"
+                style="color: var(--label-secondary)"
+                >Links (one per line)</label
+              >
+              <textarea
+                id="inspLinks"
+                rows="2"
+                placeholder="https://docs.example.com"
+                class="w-full rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                style="background: var(--pill-bg); color: var(--label-primary)"
+              ></textarea>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs cursor-pointer">
+              <input
+                id="inspSinglePointOfFailure"
+                type="checkbox"
+                class="rounded accent-rose-500"
+              />
+              <span>Single point of failure</span>
+            </label>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label
+                  for="inspNotes"
+                  class="text-[11px] font-medium"
+                  style="color: var(--label-secondary)"
+                  >Architecture Notes / Spec</label
+                >
+                <span
+                  id="inspNotesCount"
+                  class="text-[10px] tabular-nums"
+                  style="color: var(--label-secondary)"
+                >
+                  0 / 2000
+                </span>
+              </div>
+              <textarea
+                id="inspNotes"
+                rows="3"
+                maxlength="2000"
+                spellcheck="true"
+                placeholder="Endpoints, SLA, schema notes..."
+                class="inspector-notes w-full rounded-xl px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 resize-y"
+                style="background: var(--pill-bg); color: var(--label-primary)"
+              ></textarea>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label
+                  class="text-[11px] font-medium"
+                  style="color: var(--label-secondary)"
+                  >Attachments</label
+                >
+                <button
+                  id="btnAddNodeAttachment"
+                  class="text-[11px] font-semibold text-blue-400 hover:underline"
+                >
+                  + Attach
+                </button>
+                <input
+                  id="nodeAttachmentInput"
+                  type="file"
+                  multiple
+                  class="hidden"
+                />
+              </div>
+              <div id="inspAttachmentsList" class="flex flex-col gap-1"></div>
+            </div>
+
+            <button
+              id="btnDuplicateNode"
+              type="button"
+              class="w-full py-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 text-xs font-semibold transition"
+            >
+              Duplicate Node
+            </button>
+          </div>
+
+          <div id="edgeInspectorFields" class="hidden flex-col gap-2.5">
+            <div>
+              <label
+                class="text-[11px] font-medium block mb-1"
+                style="color: var(--label-secondary)"
+                >Protocol / Label</label
+              >
+              <input
+                id="inspEdgeLabel"
+                type="text"
+                placeholder="HTTPS / gRPC / Kafka"
+                class="w-full rounded-xl px-3 py-1.5 text-xs focus:outline-none"
+                style="background: var(--pill-bg); color: var(--label-primary)"
+              />
+            </div>
+            <label class="flex items-center gap-2 text-xs cursor-pointer">
+              <input
+                id="inspEdgeDashed"
+                type="checkbox"
+                class="rounded accent-blue-500"
+              />
+              <span>Dashed Async Stream</span>
+            </label>
+          </div>
+
+          <button
+            id="btnDeleteSelected"
+            class="mt-1 w-full py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-semibold transition"
+          >
+            Delete Selected
+          </button>
+        </aside>
+
+        <!-- Architecture Review Findings Panel -->
+        <aside
+          id="architectureReviewPanel"
+          class="hidden fixed top-16 right-3.5 z-40 w-[min(360px,calc(100vw-24px))] apple-glass rounded-[24px] p-4 flex flex-col gap-3 max-h-[80vh]"
+        >
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider">
+                Architecture Review
+              </div>
+              <div
+                id="reviewPanelSummary"
+                class="mt-1 text-[11px]"
+                style="color: var(--label-secondary)"
+              ></div>
+            </div>
+            <button
+              id="btnCloseReviewPanel"
+              type="button"
+              aria-label="Close architecture review"
+              class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center"
+              style="color: var(--label-secondary)"
+            >
+              ✕
+            </button>
+          </div>
+          <div
+            id="architectureReviewFindings"
+            class="architecture-review-findings"
+          ></div>
+        </aside>
+
+        <!-- Mermaid Import Modal -->
+        <div
+          id="mermaidImportModal"
+          class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            class="apple-glass rounded-[26px] w-full max-w-xl p-5 flex flex-col gap-3.5"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold">Import Mermaid Flowchart</span>
+              <button
+                id="btnCloseMermaidImport"
+                type="button"
+                aria-label="Close Mermaid import"
+                class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center"
+              >
+                ✕
+              </button>
+            </div>
+            <p class="text-xs" style="color: var(--label-secondary)">
+              Paste flowchart code or choose an .mmd file. Imported nodes are
+              grouped by tier and added beside existing canvas content.
+            </p>
+            <input
+              id="mermaidFileInput"
+              type="file"
+              accept=".mmd,.mermaid,text/plain"
+              class="hidden"
+            />
+            <div class="flex items-center justify-between">
+              <span class="text-[11px]" style="color: var(--label-secondary)"
+                >Mermaid source</span
+              >
+              <button
+                id="btnChooseMermaidFile"
+                type="button"
+                class="btn-ghost px-2.5 py-1 rounded-full text-[11px] font-semibold"
+              >
+                Choose .mmd file
+              </button>
+            </div>
+            <textarea
+              id="mermaidImportSource"
+              rows="10"
+              spellcheck="false"
+              placeholder="flowchart LR&#10;  client[Web Client] --> api[API Service]&#10;  api --> db[(PostgreSQL DB)]"
+              class="w-full rounded-2xl p-3 text-xs font-mono focus:outline-none ring-1 ring-white/10 focus:ring-blue-500 resize-y"
+              style="background: var(--pill-bg); color: var(--label-primary)"
+            ></textarea>
+            <div
+              id="mermaidImportError"
+              class="hidden text-xs text-rose-400"
+              role="alert"
+            ></div>
+            <div class="flex justify-end gap-2">
+              <button
+                id="btnCancelMermaidImport"
+                type="button"
+                class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                id="btnApplyMermaidImport"
+                type="button"
+                class="px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold"
+              >
+                Import to Canvas
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Architecture Assist Modal -->
+        <div
+          id="assistModal"
+          class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            class="apple-glass rounded-[26px] w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5 flex flex-col gap-3.5"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold">Architecture Assist</span>
+              <button
+                id="btnCloseAssist"
+                class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center"
+              >
+                ✕
+              </button>
+            </div>
+            <p class="text-xs" style="color: var(--label-secondary)">
+              Describe a system or choose a blueprint to generate a clean
+              multi-tier architecture on your canvas.
+            </p>
+            <section
+              class="rounded-2xl p-3 flex flex-col gap-2.5"
+              style="background: var(--glass-hover)"
+              aria-labelledby="assistEditHeading"
+            >
+              <div>
+                <h3 id="assistEditHeading" class="text-xs font-semibold">
+                  Edit the current board
+                </h3>
+                <p
+                  class="mt-1 text-[11px]"
+                  style="color: var(--label-secondary)"
+                >
+                  Describe a change. Review the proposed patch before it is
+                  applied. AI editing requires sign-in; the board stays
+                  unchanged until you confirm.
+                </p>
+              </div>
+              <div
+                id="assistEditMessages"
+                class="max-h-32 overflow-y-auto flex flex-col gap-2"
+                role="log"
+                aria-live="polite"
+              >
+                <p
+                  id="assistEditEmpty"
+                  class="text-[11px] leading-relaxed"
+                  style="color: var(--label-secondary)"
+                >
+                  Try: “Add a Redis cache between the API and Postgres.”
+                </p>
+              </div>
+              <form id="assistEditForm" class="flex flex-col gap-2">
+                <textarea
+                  id="assistEditInput"
+                  rows="2"
+                  maxlength="2000"
+                  placeholder="Describe an edit to this board..."
+                  class="w-full rounded-xl p-2.5 text-xs focus:outline-none ring-1 ring-white/10 focus:ring-blue-500 resize-y"
+                  style="
+                    background: var(--pill-bg);
+                    color: var(--label-primary);
+                  "
+                ></textarea>
+                <div class="flex justify-end">
+                  <button
+                    id="btnSuggestBoardEdits"
+                    type="submit"
+                    class="px-3.5 py-2 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold disabled:opacity-50"
+                  >
+                    Suggest Board Changes
+                  </button>
+                </div>
+              </form>
+              <p
+                id="assistEditStatus"
+                class="text-[11px] leading-relaxed"
+                role="status"
+                aria-live="polite"
+                style="color: var(--label-secondary)"
+              ></p>
+              <div
+                id="assistPatchPreview"
+                class="hidden rounded-xl p-3 flex flex-col gap-2"
+                style="background: var(--pill-bg)"
+              >
+                <div class="text-xs font-semibold">Review proposed changes</div>
+                <ul
+                  id="assistPatchOperations"
+                  class="max-h-36 overflow-y-auto flex flex-col gap-1.5 list-disc pl-4"
+                ></ul>
+                <div class="flex justify-end gap-2">
+                  <button
+                    id="btnCancelAssistPatch"
+                    type="button"
+                    class="btn-ghost px-3 py-1.5 rounded-full text-xs font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    id="btnApplyAssistPatch"
+                    type="button"
+                    class="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold"
+                  >
+                    Apply Changes
+                  </button>
+                </div>
+              </div>
+            </section>
+            <button
+              id="btnGenerateArchitectureDoc"
+              type="button"
+              class="w-full py-2 rounded-full bg-violet-500/15 text-violet-300 text-xs font-semibold transition hover:bg-violet-500/25"
+            >
+              Generate Architecture Doc (.md)
+            </button>
+            <textarea
+              id="assistPromptInput"
+              rows="3"
+              placeholder="e.g., Real-time video streaming pipeline with CDN, transcoding workers, Redis cache, and S3..."
+              class="w-full rounded-2xl p-3 text-xs focus:outline-none ring-1 ring-white/10 focus:ring-blue-500 resize-none"
+              style="background: var(--pill-bg); color: var(--label-primary)"
+            ></textarea>
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                data-preset="saas"
+                class="assist-preset px-2.5 py-1 rounded-full text-[11px] font-medium"
+                style="background: var(--glass-hover)"
+              >
+                Multi-Tenant SaaS
+              </button>
+              <button
+                data-preset="ai"
+                class="assist-preset px-2.5 py-1 rounded-full text-[11px] font-medium"
+                style="background: var(--glass-hover)"
+              >
+                RAG AI Pipeline
+              </button>
+              <button
+                data-preset="ecommerce"
+                class="assist-preset px-2.5 py-1 rounded-full text-[11px] font-medium"
+                style="background: var(--glass-hover)"
+              >
+                Event-Driven Orders
+              </button>
+            </div>
+            <button
+              id="btnRunAssist"
+              class="w-full py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-md transition"
+            >
+              Generate Architecture
+            </button>
+            <button
+              id="btnReviewArchitecture"
+              class="w-full py-2 rounded-full bg-indigo-500/15 text-indigo-300 text-xs font-semibold transition hover:bg-indigo-500/25"
+            >
+              Review Current Architecture
+            </button>
+          </div>
+        </div>
+
+        <!-- Document Lightbox Viewer Modal -->
+        <div
+          id="docLightboxModal"
+          class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-md flex items-center justify-center p-4"
+        >
+          <div
+            class="apple-glass rounded-[26px] w-full max-w-3xl max-h-[86vh] p-4 flex flex-col gap-3"
+          >
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 overflow-hidden">
+                <span
+                  id="lightboxDocBadge"
+                  class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/20 text-blue-400"
+                  >FILE</span
+                >
+                <span
+                  id="lightboxDocTitle"
+                  class="text-sm font-semibold truncate"
+                  >Document Preview</span
+                >
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  id="btnLightboxDownload"
+                  class="btn-ghost px-3 py-1 rounded-full text-xs font-semibold text-blue-400"
+                >
+                  Download
+                </button>
+                <button
+                  id="btnCloseLightbox"
+                  class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+            <div
+              id="lightboxBody"
+              class="flex-1 min-h-[340px] rounded-2xl overflow-auto flex items-center justify-center p-3"
+              style="background: var(--pill-bg)"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Sign In / Account Modal -->
+        <div
+          id="authModal"
+          class="auth-modal hidden fixed inset-0 z-50 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="authModalTitle"
+        >
+          <div class="auth-card apple-glass w-full max-w-[400px]">
+            <div class="auth-card-header">
+              <div>
+                <h2 id="authModalTitle" class="auth-title">Sign In</h2>
+                <p id="authModalSubtitle" class="auth-subtitle">
+                  Sign in to continue to your workspace.
+                </p>
+              </div>
+              <button
+                id="btnCloseAuthModal"
+                type="button"
+                class="auth-close btn-ghost"
+                aria-label="Close sign in"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                >
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+
+            <div
+              id="authModeSwitch"
+              class="auth-mode-switch"
+              role="tablist"
+              aria-label="Authentication mode"
+            >
+              <span class="auth-mode-thumb" aria-hidden="true"></span>
+              <button
+                id="btnAuthSignIn"
+                type="button"
+                class="auth-mode-option is-active"
+                role="tab"
+                aria-selected="true"
+              >
+                Sign In
+              </button>
+              <button
+                id="btnAuthCreate"
+                type="button"
+                class="auth-mode-option"
+                role="tab"
+                aria-selected="false"
+              >
+                Create Account
+              </button>
+            </div>
+
+            <div class="auth-social-group" aria-label="Social sign in options">
+              <button
+                id="btnOAuthGoogle"
+                type="button"
+                class="auth-social-button"
+                aria-label="Continue with Google"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#4285F4"
+                    d="M21.6 12.2c0-.7-.1-1.5-.2-2.2H12v4.1h5.4a4.6 4.6 0 01-2 3v2.6h3.2c1.9-1.8 3-4.4 3-7.5z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 22c2.7 0 5-0.9 6.6-2.3l-3.2-2.6c-.9.6-2 1-3.4 1a5.9 5.9 0 01-5.5-4.1H3.2v2.7A10 10 0 0012 22z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M6.5 14a6 6 0 010-3.9V7.4H3.2a10 10 0 000 9.3L6.5 14z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A9.7 9.7 0 0012 2a10 10 0 00-8.8 5.4l3.3 2.7A5.9 5.9 0 0112 5.9z"
+                  />
+                </svg>
+              </button>
+              <button
+                id="btnOAuthApple"
+                type="button"
+                class="auth-social-button"
+                aria-label="Continue with Apple"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.77 3.08.82 1.17-.24 2.29-.95 3.54-.86 1.5.12 2.63.72 3.38 1.8-3.1 1.86-2.36 5.97.48 7.12-.57 1.5-1.31 2.99-2.48 4.09zM12.03 7.25C11.88 5.02 13.69 3.18 15.77 3c.29 2.58-2.34 4.5-3.74 4.25z"
+                  />
+                </svg>
+              </button>
+              <button
+                id="btnOAuthGitHub"
+                type="button"
+                class="auth-social-button"
+                aria-label="Continue with GitHub"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12 2C6.48 2 2 6.58 2 12.23c0 4.52 2.87 8.35 6.84 9.71.5.1.68-.22.68-.49 0-.24-.01-1.05-.01-1.91-2.78.62-3.37-1.22-3.37-1.22-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.57 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.05 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.3 9.3 0 0112 6.78c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.92-2.34 4.79-4.57 5.04.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.2 10.2 0 0022 12.23C22 6.58 17.52 2 12 2z"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <div
+              id="authModalFeedback"
+              class="auth-modal-feedback"
+              role="status"
+              aria-live="polite"
+            ></div>
+
+            <div class="auth-divider">
+              <span></span>
+              <b>or use your account</b>
+              <span></span>
+            </div>
+
+            <form id="authForm" novalidate>
+              <div id="authNameField" class="auth-field-reveal">
+                <div class="auth-field-inner">
+                  <div class="auth-name-grid">
+                    <div class="auth-name-column">
+                      <label for="authFirstNameInput" class="auth-label"
+                        >First Name</label
+                      >
+                      <input
+                        id="authFirstNameInput"
+                        type="text"
+                        placeholder="First"
+                        autocomplete="given-name"
+                        class="auth-input"
+                      />
+                      <span
+                        id="authFirstNameError"
+                        class="auth-field-error"
+                      ></span>
+                    </div>
+                    <div class="auth-name-column">
+                      <label for="authLastNameInput" class="auth-label"
+                        >Last Name</label
+                      >
+                      <input
+                        id="authLastNameInput"
+                        type="text"
+                        placeholder="Last"
+                        autocomplete="family-name"
+                        class="auth-input"
+                      />
+                      <span
+                        id="authLastNameError"
+                        class="auth-field-error"
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="auth-field">
+                <label for="authEmailInput" class="auth-label"
+                  >Email Address</label
+                >
+                <input
+                  id="authEmailInput"
+                  type="email"
+                  placeholder="you@example.com"
+                  autocomplete="email"
+                  class="auth-input"
+                />
+                <span id="authEmailError" class="auth-field-error"></span>
+              </div>
+
+              <div class="auth-field">
+                <label for="authPasswordInput" class="auth-label"
+                  >Password</label
+                >
+                <div class="auth-password-wrap">
+                  <input
+                    id="authPasswordInput"
+                    type="password"
+                    placeholder="At least 6 characters"
+                    autocomplete="current-password"
+                    class="auth-input"
+                  />
+                  <button
+                    id="btnTogglePasswordVisibility"
+                    type="button"
+                    class="auth-password-toggle"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"
+                      />
+                      <circle cx="12" cy="12" r="2.5" />
+                    </svg>
+                  </button>
+                </div>
+                <span
+                  id="authPasswordHelp"
+                  class="auth-helper auth-password-helper"
+                  >Use 6 or more characters.</span
+                >
+                <span id="authPasswordError" class="auth-field-error"></span>
+              </div>
+
+              <div
+                id="authFormError"
+                class="auth-form-error"
+                role="alert"
+              ></div>
+
+              <button
+                id="btnSubmitAuth"
+                type="submit"
+                class="auth-primary-button"
+              >
+                Sign In
+              </button>
+
+              <button
+                id="btnContinueGuest"
+                type="button"
+                class="auth-secondary-link"
+              >
+                Continue as guest
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Terms & Conditions Modal -->
+        <div
+          id="termsModal"
+          class="hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            class="apple-glass rounded-[26px] w-full max-w-md p-5 flex flex-col gap-3"
+          >
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold">Terms & Conditions</span>
+              <button
+                id="btnCloseTermsModal"
+                class="btn-ghost w-7 h-7 rounded-full flex items-center justify-center"
+              >
+                ✕
+              </button>
+            </div>
+            <div
+              class="text-xs leading-relaxed space-y-2 max-h-60 overflow-y-auto"
+              style="color: var(--label-secondary)"
+            >
+              <p>
+                <strong>1. Local-First Workspace:</strong> All diagrams, sticky
+                notes, and attached files are processed directly in your browser
+                session and local storage.
+              </p>
+              <p>
+                <strong>2. Ownership:</strong> You retain 100% intellectual
+                property rights to all system architectures, JSON backups, PNGs,
+                and SVGs exported from Loom.
+              </p>
+              <p>
+                <strong>3. Availability:</strong> Provided as-is for visual
+                system design and engineering planning.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Delete Canvas Confirmation Modal -->
+        <div
+          id="deleteCanvasModal"
+          class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="deleteCanvasModalTitle"
+        >
+          <div
+            class="apple-glass rounded-[26px] w-full max-w-sm p-5 flex flex-col gap-3.5"
+          >
+            <div class="flex items-center gap-2.5 text-rose-400">
+              <span class="text-sm font-bold" id="deleteCanvasModalTitle"
+                >Delete canvas?</span
+              >
+            </div>
+            <p
+              class="text-xs leading-relaxed"
+              style="color: var(--label-secondary)"
+            >
+              Delete <strong id="deleteCanvasName">this canvas</strong>? This
+              action cannot be undone.
+            </p>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button
+                id="btnCancelDeleteCanvas"
+                type="button"
+                class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                id="btnConfirmDeleteCanvas"
+                type="button"
+                class="px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold"
+              >
+                Delete Canvas
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cloud Board Sharing and Version History -->
+        <div
+          id="cloudBoardToolsModal"
+          class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cloudBoardToolsTitle"
+        >
+          <div
+            class="apple-glass rounded-[26px] w-full max-w-2xl max-h-[88vh] overflow-y-auto p-5 flex flex-col gap-4"
+          >
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h2 id="cloudBoardToolsTitle" class="text-sm font-bold">
+                  Cloud board
+                </h2>
+                <p
+                  id="cloudBoardToolsSubtitle"
+                  class="mt-1 text-[11px]"
+                  style="color: var(--label-secondary)"
+                ></p>
+              </div>
+              <button
+                id="btnCloseCloudBoardTools"
+                type="button"
+                class="btn-ghost w-8 h-8 rounded-full flex items-center justify-center"
+                aria-label="Close cloud board tools"
+              >
+                ✕
+              </button>
+            </div>
+
+            <section id="shareManagementSection" class="flex flex-col gap-3">
+              <div
+                class="rounded-xl px-3 py-2 text-[11px] leading-relaxed"
+                style="
+                  background: var(--glass-hover);
+                  color: var(--label-secondary);
+                "
+              >
+                Public links can be opened by anyone with the URL. Private links
+                require sign-in from an invited email address. Shared boards are
+                read-only; embedded file attachments are not included.
+              </div>
+              <label class="flex flex-col gap-1.5 text-[11px] font-medium">
+                Link access
+                <select
+                  id="shareAccessType"
+                  class="rounded-xl px-3 py-2 text-xs"
+                  style="
+                    background: var(--pill-bg);
+                    color: var(--label-primary);
+                  "
+                >
+                  <option value="public">Public — anyone with the link</option>
+                  <option value="private">
+                    Private — invited email addresses only
+                  </option>
+                </select>
+              </label>
+              <div
+                id="shareInviteEmailsWrap"
+                class="hidden flex flex-col gap-1.5"
+              >
+                <label for="shareInviteEmails" class="text-[11px] font-medium">
+                  Invited email addresses
+                </label>
+                <textarea
+                  id="shareInviteEmails"
+                  rows="3"
+                  class="rounded-xl px-3 py-2 text-xs resize-y"
+                  style="
+                    background: var(--pill-bg);
+                    color: var(--label-primary);
+                  "
+                  placeholder="alex@example.com, sam@example.com"
+                ></textarea>
+                <p class="text-[10px]" style="color: var(--label-secondary)">
+                  Separate addresses with commas or new lines. Recipients must
+                  sign in using one of these email addresses.
+                </p>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <h3 class="text-xs font-semibold">Share links</h3>
+                <button
+                  id="btnCreateShareLink"
+                  type="button"
+                  class="px-3 py-1.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold"
+                >
+                  Create share link
+                </button>
+              </div>
+              <div id="createdShareLink" class="hidden flex flex-col gap-2">
+                <p class="text-[11px]" style="color: var(--label-secondary)">
+                  Copy this link now. The secret token is only shown at
+                  creation.
+                </p>
+                <div class="flex gap-2">
+                  <input
+                    id="shareLinkValue"
+                    type="text"
+                    readonly
+                    class="min-w-0 flex-1 rounded-xl px-3 py-2 text-[11px]"
+                    style="
+                      background: var(--pill-bg);
+                      color: var(--label-primary);
+                    "
+                  />
+                  <button
+                    id="btnCopyShareLink"
+                    type="button"
+                    class="btn-ghost px-3 py-2 rounded-xl text-xs font-semibold"
+                  >
+                    Copy
+                  </button>
+                </div>
+              </div>
+              <div id="cloudShareStatus" class="flex flex-col gap-2"></div>
+            </section>
+
+            <section
+              id="versionHistorySection"
+              class="hidden flex flex-col gap-3"
+            >
+              <div class="flex items-center justify-between gap-3">
+                <h3 class="text-xs font-semibold">Saved versions</h3>
+                <button
+                  id="btnLoadMoreVersions"
+                  type="button"
+                  class="hidden btn-ghost px-3 py-1.5 rounded-full text-[11px] font-semibold"
+                >
+                  Load older versions
+                </button>
+              </div>
+              <div id="boardVersionsList" class="flex flex-col gap-2"></div>
+              <div
+                id="versionPreview"
+                class="hidden rounded-2xl p-3 flex flex-col gap-2.5"
+                style="background: var(--glass-hover)"
+              >
+                <div class="flex items-start justify-between gap-3">
+                  <div>
+                    <h4
+                      id="versionPreviewTitle"
+                      class="text-xs font-semibold"
+                    ></h4>
+                    <p
+                      id="versionPreviewDate"
+                      class="mt-1 text-[10px]"
+                      style="color: var(--label-secondary)"
+                    ></p>
+                  </div>
+                  <button
+                    id="btnRestorePreviewedVersion"
+                    type="button"
+                    class="px-3 py-1.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-semibold"
+                  >
+                    Restore version
+                  </button>
+                </div>
+                <p
+                  id="versionPreviewSummary"
+                  class="text-[11px]"
+                  style="color: var(--label-secondary)"
+                ></p>
+                <div class="grid md:grid-cols-2 gap-3">
+                  <div>
+                    <div
+                      class="text-[10px] font-semibold uppercase tracking-wide"
+                    >
+                      Components
+                    </div>
+                    <ul
+                      id="versionPreviewNodes"
+                      class="mt-1 flex flex-col gap-1"
+                    ></ul>
+                  </div>
+                  <div>
+                    <div
+                      class="text-[10px] font-semibold uppercase tracking-wide"
+                    >
+                      Data flows
+                    </div>
+                    <ul
+                      id="versionPreviewEdges"
+                      class="mt-1 flex flex-col gap-1"
+                    ></ul>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <p
+              id="cloudBoardToolsStatus"
+              class="text-[11px] leading-relaxed"
+              role="status"
+              aria-live="polite"
+              style="color: var(--label-secondary)"
+            ></p>
+          </div>
+        </div>
+
+        <!-- Delete Account Two-Step Confirmation Modal -->
+        <div
+          id="deleteAccountModal"
+          class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            class="apple-glass rounded-[26px] w-full max-w-sm p-5 flex flex-col gap-3.5"
+          >
+            <div class="flex items-center gap-2.5 text-rose-400">
+              <svg
+                class="w-5 h-5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"
+                />
+              </svg>
+              <span class="text-sm font-bold">Delete Account & Boards?</span>
+            </div>
+            <p
+              class="text-xs leading-relaxed"
+              style="color: var(--label-secondary)"
+            >
+              This permanently removes your account and its saved canvases. This
+              action cannot be undone.
+            </p>
+            <div class="flex items-center justify-end gap-2 pt-1">
+              <button
+                id="btnCancelDeleteAcc"
+                class="btn-ghost px-3.5 py-1.5 rounded-full text-xs font-semibold"
+              >
+                Cancel
+              </button>
+              <button
+                id="btnConfirmDeleteAcc"
+                class="px-3.5 py-1.5 rounded-full bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold"
+              >
+                Delete Everything
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toast Notification Pill -->
+        <div
+          id="toastPill"
+          class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 apple-glass rounded-full px-4 py-1.5 text-xs font-semibold shadow-xl pointer-events-none"
+        ></div>
+        <div class="loom-corner-mark" aria-hidden="true">
+          <svg viewBox="0 0 112 112" role="img" aria-label="Loom">
+            <defs>
+              <clipPath
+                id="loom-corner-mark-clip"
+                clipPathUnits="userSpaceOnUse"
+              >
+                <rect width="112" height="112" rx="28" />
+              </clipPath>
+            </defs>
+            <rect width="112" height="112" rx="28" fill="#4F5BE0" />
+            <g clip-path="url(#loom-corner-mark-clip)">
+              <rect
+                x="22"
+                y="58"
+                width="72"
+                height="16"
+                rx="8"
+                fill="#C9CEFF"
+                stroke="#4F5BE0"
+                stroke-width="4"
+              />
+              <rect
+                x="22"
+                y="82"
+                width="72"
+                height="16"
+                rx="8"
+                fill="#C9CEFF"
+                stroke="#4F5BE0"
+                stroke-width="4"
+              />
+              <path d="M30 98V26a8 8 0 0 1 16 0V98Z" fill="#fff" />
+              <path d="M54 98V26a8 8 0 0 1 16 0V98Z" fill="#fff" />
+              <rect x="30" y="56" width="16" height="20" fill="#fff" />
+              <rect x="54" y="80" width="16" height="18" fill="#fff" />
+            </g>
+          </svg>
+        </div>
+      </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@barba/core@2.10.3/dist/barba.umd.js"></script>
+    <script type="module" src="script.js"></script>
+  </body>
+</html>
