@@ -5,7 +5,12 @@ import {
   parseMermaidFlowchart,
 } from "./architecture.mjs";
 
-const API_BASE_URL = window.ARCHFLOW_API_URL || "http://localhost:5000";
+const API_BASE_URL =
+  window.ARCHFLOW_API_URL ||
+  (window.location.hostname === "localhost" ||
+  window.location.hostname === "127.0.0.1"
+    ? "http://localhost:5000"
+    : "https://loom-canvas-7e34.onrender.com");
 const AUTH_TOKEN_KEY = "archflow_jwt_token";
 const ACTIVE_BOARD_KEY = "archflow_active_board_id";
 const PENDING_DRAFT_KEY = "archflow_pending_draft";
@@ -533,7 +538,11 @@ const archflowApi = {
         : [];
     return {
       technologies: Array.isArray(node.technologies)
-        ? [...new Set(node.technologies.filter((tech) => typeof tech === "string"))]
+        ? [
+            ...new Set(
+              node.technologies.filter((tech) => typeof tech === "string"),
+            ),
+          ]
         : [],
       status: NODE_STATUSES.includes(node.status) ? node.status : "Planned",
       owner: typeof node.owner === "string" ? node.owner : "",
@@ -905,7 +914,10 @@ const archflowApi = {
       menuButton.type = "button";
       menuButton.className = "sidebar-board-card__menu-button";
       menuButton.title = "Canvas actions";
-      menuButton.setAttribute("aria-label", `Actions for ${b.title || "Untitled canvas"}`);
+      menuButton.setAttribute(
+        "aria-label",
+        `Actions for ${b.title || "Untitled canvas"}`,
+      );
       menuButton.setAttribute("aria-expanded", "false");
       menuButton.innerHTML = `
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1005,7 +1017,10 @@ const archflowApi = {
 
   function getSidebarEditedLabel(board) {
     const timestamp =
-      board.updated_at || board.updatedAt || board.created_at || board.createdAt;
+      board.updated_at ||
+      board.updatedAt ||
+      board.created_at ||
+      board.createdAt;
     const editedAt = timestamp ? new Date(timestamp).getTime() : Date.now();
     if (!Number.isFinite(editedAt)) return "edited recently";
     const minutes = Math.max(0, Math.floor((Date.now() - editedAt) / 60000));
@@ -1106,7 +1121,9 @@ const archflowApi = {
         id: `board_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
         title: `${source.title || "Untitled"} copy`,
         updatedAt: Date.now(),
-        camera: JSON.parse(JSON.stringify(canvas.camera || { x: 0, y: 0, zoom: 1 })),
+        camera: JSON.parse(
+          JSON.stringify(canvas.camera || { x: 0, y: 0, zoom: 1 }),
+        ),
         nodes: JSON.parse(JSON.stringify(canvas.nodes || [])),
         edges: JSON.parse(JSON.stringify(canvas.edges || [])),
         stickies: JSON.parse(JSON.stringify(canvas.stickies || [])),
@@ -1203,9 +1220,7 @@ const archflowApi = {
       nodes: canvasData.nodes || [],
       edges: canvasData.edges || [],
       stickies: canvasData.stickies || [],
-      texts: (canvasData.texts || []).map((text) =>
-        normalizeTextItem(text),
-      ),
+      texts: (canvasData.texts || []).map((text) => normalizeTextItem(text)),
       strokes: canvasData.strokes || [],
     };
     restoreImagePreviews();
@@ -1240,32 +1255,19 @@ const archflowApi = {
       ...t,
       fontFamily: legacyFontFamily || "Inter",
       fontSize: Math.max(12, Math.min(96, Number(t.fontSize) || 20)),
-      fontWeight:
-        t.fontWeight ||
-        (t.bold ? "700" : "400"),
-      fontStyle:
-        t.fontStyle || (t.italic ? "italic" : "normal"),
-      textDecoration:
-        t.textDecoration || (t.underline ? "underline" : "none"),
+      fontWeight: t.fontWeight || (t.bold ? "700" : "400"),
+      fontStyle: t.fontStyle || (t.italic ? "italic" : "normal"),
+      textDecoration: t.textDecoration || (t.underline ? "underline" : "none"),
       textAlign: t.textAlign || t.align || "left",
-      lineHeight: Math.max(
-        1.1,
-        Math.min(2, Number(t.lineHeight) || 1.35),
-      ),
-      letterSpacing: Math.max(
-        -1,
-        Math.min(8, Number(t.letterSpacing) || 0),
-      ),
+      lineHeight: Math.max(1.1, Math.min(2, Number(t.lineHeight) || 1.35)),
+      letterSpacing: Math.max(-1, Math.min(8, Number(t.letterSpacing) || 0)),
       color: t.color || "#F5F5F7",
       backgroundColor,
       padding:
         backgroundColor === "transparent"
           ? 0
           : Math.max(0, Math.min(28, Number(t.padding) || 8)),
-      borderRadius: Math.max(
-        0,
-        Math.min(24, Number(t.borderRadius) || 12),
-      ),
+      borderRadius: Math.max(0, Math.min(24, Number(t.borderRadius) || 12)),
       maxWidth: Math.max(60, Math.min(1200, Number(t.maxWidth) || 280)),
     };
 
@@ -1457,19 +1459,14 @@ const archflowApi = {
     const lines = wrapTextLines(t);
     const contentWidth = Math.max(
       60,
-      ...lines.map((line) =>
-        measureTextWithSpacing(line, t.letterSpacing),
-      ),
+      ...lines.map((line) => measureTextWithSpacing(line, t.letterSpacing)),
     );
     ctx.restore();
     const lineH = t.fontSize * t.lineHeight;
     const padding = t.backgroundColor === "transparent" ? 0 : t.padding;
     return {
       w: Math.max(t.maxWidth, contentWidth) + padding * 2,
-      h: Math.max(
-        t.fontSize,
-        lines.length * lineH + padding * 2,
-      ),
+      h: Math.max(t.fontSize, lines.length * lineH + padding * 2),
       lines,
       contentWidth,
       padding,
@@ -1480,13 +1477,11 @@ const archflowApi = {
   function getCanvasFontFamily(fontFamily) {
     const families = {
       Inter: '"Inter", -apple-system, BlinkMacSystemFont, sans-serif',
-      "SF Mono":
-        '"SFMono-Regular", "JetBrains Mono", Menlo, Monaco, monospace',
+      "SF Mono": '"SFMono-Regular", "JetBrains Mono", Menlo, Monaco, monospace',
       Georgia: 'Georgia, "Times New Roman", serif',
       "Playfair Display":
         '"Playfair Display", Georgia, "Times New Roman", serif',
-      "Space Grotesk":
-        '"Space Grotesk", Inter, -apple-system, sans-serif',
+      "Space Grotesk": '"Space Grotesk", Inter, -apple-system, sans-serif',
     };
     return families[fontFamily] || families.Inter;
   }
@@ -1518,9 +1513,7 @@ const archflowApi = {
         }
 
         if (line) lines.push(line);
-        if (
-          measureTextWithSpacing(word, t.letterSpacing) <= contentWidth
-        ) {
+        if (measureTextWithSpacing(word, t.letterSpacing) <= contentWidth) {
           line = word;
           return;
         }
@@ -1530,8 +1523,7 @@ const archflowApi = {
           const candidate = chunk + ch;
           if (
             chunk &&
-            measureTextWithSpacing(candidate, t.letterSpacing) >
-              contentWidth
+            measureTextWithSpacing(candidate, t.letterSpacing) > contentWidth
           ) {
             lines.push(chunk);
             chunk = ch;
@@ -1704,7 +1696,9 @@ const archflowApi = {
   }
 
   function drawNodeStatusBadge(node) {
-    const status = NODE_STATUSES.includes(node.status) ? node.status : "Planned";
+    const status = NODE_STATUSES.includes(node.status)
+      ? node.status
+      : "Planned";
     const palette = NODE_STATUS_COLORS[status];
     const label = status.toUpperCase();
     ctx.save();
@@ -2004,13 +1998,7 @@ const archflowApi = {
     ctx.save();
 
     if (t.backgroundColor !== "transparent") {
-      drawRoundedRect(
-        t.x,
-        t.y,
-        box.w,
-        box.h,
-        t.borderRadius,
-      );
+      drawRoundedRect(t.x, t.y, box.w, box.h, t.borderRadius);
       ctx.fillStyle = t.backgroundColor;
       ctx.fill();
     }
@@ -2141,8 +2129,7 @@ const archflowApi = {
         return Math.hypot(point.x - from.x, point.y - from.y) <= radius;
       }
       const projection =
-        ((point.x - from.x) * dx + (point.y - from.y) * dy) /
-        lengthSquared;
+        ((point.x - from.x) * dx + (point.y - from.y) * dy) / lengthSquared;
       const clamped = Math.max(0, Math.min(1, projection));
       const nearestX = from.x + dx * clamped;
       const nearestY = from.y + dy * clamped;
@@ -2278,10 +2265,7 @@ const archflowApi = {
     normalizeTextItem(item);
     const box = measureTextBox(item);
     const topLeft = worldToScreen(item.x, item.y);
-    const bottomRight = worldToScreen(
-      item.x + box.w,
-      item.y + box.h,
-    );
+    const bottomRight = worldToScreen(item.x + box.w, item.y + box.h);
     const handles = [
       {
         type: "left",
@@ -2587,10 +2571,7 @@ const archflowApi = {
           originalFontSize: selection.item.fontSize,
           originalDistance: Math.max(
             1,
-            Math.hypot(
-              w.x - selection.item.x,
-              w.y - selection.item.y,
-            ),
+            Math.hypot(w.x - selection.item.x, w.y - selection.item.y),
           ),
         };
         canvas.setPointerCapture?.(e.pointerId);
@@ -2748,17 +2729,13 @@ const archflowApi = {
       } else if (start.type === "right") {
         item.maxWidth = Math.max(60, w.x - item.x);
       } else {
-        const distance = Math.max(
-          1,
-          Math.hypot(w.x - item.x, w.y - item.y),
-        );
+        const distance = Math.max(1, Math.hypot(w.x - item.x, w.y - item.y));
         item.fontSize = Math.max(
           12,
           Math.min(
             96,
             Math.round(
-              start.originalFontSize *
-                (distance / start.originalDistance),
+              start.originalFontSize * (distance / start.originalDistance),
             ),
           ),
         );
@@ -2966,10 +2943,7 @@ const archflowApi = {
       if (e.key === "Enter") {
         const isSticky = inlineTarget && inlineTarget.type === "sticky";
         const isNode = inlineTarget && inlineTarget.type === "node";
-        if (
-          isNode ||
-          (isSticky && (e.metaKey || e.ctrlKey))
-        ) {
+        if (isNode || (isSticky && (e.metaKey || e.ctrlKey))) {
           e.preventDefault();
           closeInlineEditor();
         }
@@ -3064,10 +3038,10 @@ const archflowApi = {
   }
 
   function syncTextToolbarUI() {
-    document.getElementById("textFontSelect").value =
-      textSettings.fontFamily;
-    document.getElementById("textSizeReadout").value =
-      String(textSettings.fontSize);
+    document.getElementById("textFontSelect").value = textSettings.fontFamily;
+    document.getElementById("textSizeReadout").value = String(
+      textSettings.fontSize,
+    );
     document
       .getElementById("btnFmtBold")
       .classList.toggle("is-active", textSettings.fontWeight === "700");
@@ -3086,24 +3060,31 @@ const archflowApi = {
         btn.dataset.align === textSettings.textAlign,
       );
     });
-    document.getElementById("textLineHeightInput").value =
-      String(textSettings.lineHeight);
-    document.getElementById("textLineHeightReadout").textContent =
-      Number(textSettings.lineHeight).toFixed(2);
-    document.getElementById("textLetterSpacingInput").value =
-      String(textSettings.letterSpacing);
-    document.getElementById("textLetterSpacingReadout").textContent =
-      String(textSettings.letterSpacing);
-    document.getElementById("textColorInput").value =
-      normalizeHexColor(textSettings.color);
+    document.getElementById("textLineHeightInput").value = String(
+      textSettings.lineHeight,
+    );
+    document.getElementById("textLineHeightReadout").textContent = Number(
+      textSettings.lineHeight,
+    ).toFixed(2);
+    document.getElementById("textLetterSpacingInput").value = String(
+      textSettings.letterSpacing,
+    );
+    document.getElementById("textLetterSpacingReadout").textContent = String(
+      textSettings.letterSpacing,
+    );
+    document.getElementById("textColorInput").value = normalizeHexColor(
+      textSettings.color,
+    );
     document.getElementById("textFillInput").value =
       textSettings.backgroundColor === "transparent"
         ? "#000000"
         : normalizeHexColor(textSettings.backgroundColor);
-    document.getElementById("textCornerRadiusInput").value =
-      String(textSettings.borderRadius);
-    document.getElementById("textCornerRadiusReadout").textContent =
-      String(textSettings.borderRadius);
+    document.getElementById("textCornerRadiusInput").value = String(
+      textSettings.borderRadius,
+    );
+    document.getElementById("textCornerRadiusReadout").textContent = String(
+      textSettings.borderRadius,
+    );
   }
 
   function normalizeHexColor(value) {
@@ -3180,22 +3161,18 @@ const archflowApi = {
     );
   document
     .getElementById("textColorInput")
-    .addEventListener("input", (e) =>
-      applyTextProp("color", e.target.value),
-    );
+    .addEventListener("input", (e) => applyTextProp("color", e.target.value));
   document.querySelectorAll(".text-ink-swatch").forEach((btn) => {
     btn.addEventListener("click", () =>
       applyTextProp("color", btn.dataset.inkColor),
     );
   });
-  document
-    .getElementById("textFillInput")
-    .addEventListener("input", (e) => {
-      applyTextProp("backgroundColor", e.target.value);
-      if (selection?.type === "text" && selection.item.padding === 0) {
-        selection.item.padding = 8;
-      }
-    });
+  document.getElementById("textFillInput").addEventListener("input", (e) => {
+    applyTextProp("backgroundColor", e.target.value);
+    if (selection?.type === "text" && selection.item.padding === 0) {
+      selection.item.padding = 8;
+    }
+  });
   document.querySelectorAll(".text-fill-swatch").forEach((btn) => {
     btn.addEventListener("click", () => {
       applyTextProp("backgroundColor", btn.dataset.fillColor);
@@ -3637,13 +3614,15 @@ const archflowApi = {
     const panel = document.getElementById("assistPatchPreview");
     const list = document.getElementById("assistPatchOperations");
     list.replaceChildren();
-    describeArchitecturePatch(patch, context.nodes, context.edges).forEach((text) => {
-      const item = document.createElement("li");
-      item.className = "text-[11px] leading-relaxed";
-      item.style.color = "var(--label-primary)";
-      item.textContent = text;
-      list.appendChild(item);
-    });
+    describeArchitecturePatch(patch, context.nodes, context.edges).forEach(
+      (text) => {
+        const item = document.createElement("li");
+        item.className = "text-[11px] leading-relaxed";
+        item.style.color = "var(--label-primary)";
+        item.textContent = text;
+        list.appendChild(item);
+      },
+    );
     setArchitectureEditStatus(
       `${patch.operations.length} proposed change${patch.operations.length === 1 ? "" : "s"}. Nothing has been applied yet.`,
     );
@@ -3671,7 +3650,10 @@ const archflowApi = {
       const prompt = input.value.trim();
       const button = document.getElementById("btnSuggestBoardEdits");
       if (!prompt) {
-        setArchitectureEditStatus("Describe the change you want to make.", true);
+        setArchitectureEditStatus(
+          "Describe the change you want to make.",
+          true,
+        );
         return;
       }
       if (!archflowApi.getToken()) {
@@ -3783,7 +3765,9 @@ const archflowApi = {
     const panel = document.getElementById("architectureReviewPanel");
     const summary = document.getElementById("reviewPanelSummary");
     const list = document.getElementById("architectureReviewFindings");
-    const nodeById = new Map(state.nodes.map((node) => [String(node.id), node]));
+    const nodeById = new Map(
+      state.nodes.map((node) => [String(node.id), node]),
+    );
 
     highlightedNodeIds = new Set();
     list.replaceChildren();
@@ -3828,7 +3812,10 @@ const archflowApi = {
       button.append(severity, title, explanation, fix);
       button.addEventListener("click", () => {
         highlightedNodeIds = new Set(finding.nodeIds.map(String));
-        fitNodesOnCanvas(relatedNodes, panel.getBoundingClientRect().width + 24);
+        fitNodesOnCanvas(
+          relatedNodes,
+          panel.getBoundingClientRect().width + 24,
+        );
       });
       list.appendChild(button);
     });
@@ -3842,7 +3829,10 @@ const archflowApi = {
     const maxY = Math.max(...nodes.map((node) => node.y + (node.h || 86)));
     const contentWidth = Math.max(1, maxX - minX);
     const contentHeight = Math.max(1, maxY - minY);
-    const availableWidth = Math.max(120, window.innerWidth - reservedRight - 48);
+    const availableWidth = Math.max(
+      120,
+      window.innerWidth - reservedRight - 48,
+    );
     const availableHeight = Math.max(120, window.innerHeight - 160);
     state.camera.zoom = Math.max(
       0.25,
@@ -3856,8 +3846,7 @@ const archflowApi = {
       (window.innerWidth - reservedRight) / 2 -
       (minX + contentWidth / 2) * state.camera.zoom;
     state.camera.y =
-      window.innerHeight / 2 -
-      (minY + contentHeight / 2) * state.camera.zoom;
+      window.innerHeight / 2 - (minY + contentHeight / 2) * state.camera.zoom;
     updateZoomReadout();
   }
 
@@ -4297,7 +4286,9 @@ const archflowApi = {
     closeMermaidImport();
     clearTimeout(autoSaveTimer);
     persistCurrentBoard(true);
-    showToast(`Imported ${importedNodes.length} Mermaid node${importedNodes.length === 1 ? "" : "s"}`);
+    showToast(
+      `Imported ${importedNodes.length} Mermaid node${importedNodes.length === 1 ? "" : "s"}`,
+    );
   }
 
   document
@@ -4511,7 +4502,9 @@ const archflowApi = {
 
   function formatCloudDate(value) {
     const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? "Unknown date" : date.toLocaleString();
+    return Number.isNaN(date.getTime())
+      ? "Unknown date"
+      : date.toLocaleString();
   }
 
   async function openCloudBoardTools(mode) {
@@ -4604,7 +4597,11 @@ const archflowApi = {
           "btn-ghost px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-rose-400";
         revoke.textContent = "Revoke";
         revoke.addEventListener("click", async () => {
-          if (!window.confirm("Revoke this link? Anyone using it will lose access.")) {
+          if (
+            !window.confirm(
+              "Revoke this link? Anyone using it will lose access.",
+            )
+          ) {
             return;
           }
           revoke.disabled = true;
@@ -4629,12 +4626,14 @@ const archflowApi = {
     });
   }
 
-  document.getElementById("shareAccessType").addEventListener("change", (event) => {
-    const isPrivate = event.currentTarget.value === "private";
-    document
-      .getElementById("shareInviteEmailsWrap")
-      .classList.toggle("hidden", !isPrivate);
-  });
+  document
+    .getElementById("shareAccessType")
+    .addEventListener("change", (event) => {
+      const isPrivate = event.currentTarget.value === "private";
+      document
+        .getElementById("shareInviteEmailsWrap")
+        .classList.toggle("hidden", !isPrivate);
+    });
 
   document
     .getElementById("btnCreateShareLink")
@@ -4681,7 +4680,10 @@ const archflowApi = {
         input.focus();
         input.select();
         if (!document.execCommand("copy")) {
-          setCloudBoardToolsStatus("Select and copy the share URL manually.", true);
+          setCloudBoardToolsStatus(
+            "Select and copy the share URL manually.",
+            true,
+          );
           return;
         }
       }
@@ -4781,7 +4783,9 @@ const archflowApi = {
         edgeList.appendChild(item);
       });
       document.getElementById("versionPreview").classList.remove("hidden");
-      setCloudBoardToolsStatus("Preview loaded. Restoring replaces the current cloud board.");
+      setCloudBoardToolsStatus(
+        "Preview loaded. Restoring replaces the current cloud board.",
+      );
     } catch (error) {
       setCloudBoardToolsStatus(error.message, true);
     }
@@ -4947,9 +4951,7 @@ const archflowApi = {
       const metadata = getNodeMetadata(n);
       const statusPalette = NODE_STATUS_COLORS[metadata.status];
       const statusWidth = metadata.status.length * 5 + 12;
-      svgParts.push(
-        `<g><title>${escapeHtml(n.title)}</title>`,
-      );
+      svgParts.push(`<g><title>${escapeHtml(n.title)}</title>`);
       svgParts.push(
         `<desc>Status: ${escapeHtml(metadata.status)}; Technologies: ${escapeHtml(metadata.technologies.join(", ") || "None")}; Owner: ${escapeHtml(metadata.owner || "Unassigned")}; Links: ${escapeHtml(metadata.links.join(", ") || "None")}; Single point of failure: ${metadata.singlePointOfFailure ? "Yes" : "No"}</desc>`,
       );
@@ -5114,11 +5116,7 @@ const archflowApi = {
   }
 
   function clearAuthValidation() {
-    setAuthFieldError(
-      "authFirstNameInput",
-      "authFirstNameError",
-      "",
-    );
+    setAuthFieldError("authFirstNameInput", "authFirstNameError", "");
     setAuthFieldError("authLastNameInput", "authLastNameError", "");
     setAuthFieldError("authEmailInput", "authEmailError", "");
     setAuthFieldError("authPasswordInput", "authPasswordError", "");
@@ -5172,7 +5170,10 @@ const archflowApi = {
       const revealing = authPasswordInput.type === "password";
       authPasswordInput.type = revealing ? "text" : "password";
       const toggle = document.getElementById("btnTogglePasswordVisibility");
-      toggle.setAttribute("aria-label", revealing ? "Hide password" : "Show password");
+      toggle.setAttribute(
+        "aria-label",
+        revealing ? "Hide password" : "Show password",
+      );
       toggle.setAttribute("aria-pressed", String(revealing));
     });
   document.getElementById("btnContinueGuest").addEventListener("click", () => {
@@ -5206,7 +5207,11 @@ const archflowApi = {
       invalid = true;
     }
     if (!email || !email.includes("@")) {
-      setAuthFieldError("authEmailInput", "authEmailError", "Enter a valid email.");
+      setAuthFieldError(
+        "authEmailInput",
+        "authEmailError",
+        "Enter a valid email.",
+      );
       invalid = true;
     }
     if (password.length < 6) {
@@ -5459,7 +5464,9 @@ const archflowApi = {
         `${cleanUrl.pathname}${cleanUrl.search}${cleanUrl.hash}`,
       );
       if (!callbackToken) {
-        openAuthModal("Sign in with an email invited to view this private link.");
+        openAuthModal(
+          "Sign in with an email invited to view this private link.",
+        );
       }
     }
 
@@ -5507,4 +5514,3 @@ const archflowApi = {
     }
   };
 })();
-

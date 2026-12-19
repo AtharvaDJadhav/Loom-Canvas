@@ -1,4 +1,9 @@
-const API_BASE_URL = window.ARCHFLOW_API_URL || "http://localhost:5000";
+const API_BASE_URL =
+  window.ARCHFLOW_API_URL ||
+  (window.location.hostname === "localhost" ||
+  window.location.hostname === "127.0.0.1"
+    ? "http://localhost:5000"
+    : "https://loom-canvas-7e34.onrender.com");
 const SVG_NS = "http://www.w3.org/2000/svg";
 const TIER_COLORS = {
   CLIENT: "#38bdf8",
@@ -32,7 +37,9 @@ function createSvgElement(tag, attributes = {}) {
 
 function safeNumber(value, fallback, min, max) {
   const number = Number(value);
-  return Number.isFinite(number) ? Math.max(min, Math.min(max, number)) : fallback;
+  return Number.isFinite(number)
+    ? Math.max(min, Math.min(max, number))
+    : fallback;
 }
 
 function renderDiagram(nodes, edges) {
@@ -252,7 +259,9 @@ async function loadSharedBoard() {
     const edges = Array.isArray(board.canvas?.edges) ? board.canvas.edges : [];
     title.textContent = board.title || "Shared architecture";
     shareLabel.textContent =
-      board.accessType === "private" ? "Private · read-only" : "Public · read-only";
+      board.accessType === "private"
+        ? "Private · read-only"
+        : "Public · read-only";
     summary.textContent = `${nodes.length} component${nodes.length === 1 ? "" : "s"} · ${edges.length} connection${edges.length === 1 ? "" : "s"}`;
     renderDiagram(nodes, edges);
     renderComponents(nodes);
