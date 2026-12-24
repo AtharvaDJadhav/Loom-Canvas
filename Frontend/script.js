@@ -340,6 +340,9 @@ const archflowApi = {
   let autoSaveTimer = null;
   let lightboxCurrentNode = null;
   let activeTextResize = null;
+  let frameDraft = null; // { startX, startY, currentX, currentY }
+  let activeFrameResize = null; // { item, handle, startX, startY, origX, origY, origW, origH }
+  let frameDragChildren = null; // [{ item, offsetX, offsetY }]
 
   // Real-time multiplayer collaboration client (WebSocket + per-item op sync + named cursors)
   const WS_BASE_URL = API_BASE_URL.replace(/^http/i, "ws");
@@ -2411,6 +2414,84 @@ const archflowApi = {
 
     ctx.save();
 
+    // Figma-style Frame Rendering
+    if (node.kind === "frame") {
+      const accent = node.color || "#3b82f6";
+      const labelText = node.title || "Frame";
+      const z = Math.max(0.25, state.camera.zoom);
+      const fontSize = Math.max(10, Math.min(18, 12 / z));
+      const pad = 6 / z;
+
+      // Subtle frame surface fill
+      drawRoundedRect(node.x, node.y, node.w, node.h, 8);
+      if (node.fillColor) {
+        ctx.fillStyle = node.fillColor;
+      } else {
+        ctx.fillStyle = isLight
+          ? "rgba(255, 255, 255, 0.72)"
+          : "rgba(24, 24, 30, 0.56)";
+      }
+      ctx.fill();
+
+      // Frame border (blue when selected/hovered, subtle dashed/solid otherwise)
+      ctx.lineWidth = (isSelected ? 2 : isHighlighted ? 2.5 : 1.25) / z;
+      ctx.strokeStyle = isSelected
+        ? "#3b82f6"
+        : isHighlighted
+          ? "#f59e0b"
+          : isHovered
+            ? accent
+            : isLight
+              ? "rgba(15, 23, 42, 0.18)"
+              : "rgba(255, 255, 255, 0.22)";
+      ctx.stroke();
+
+      // Figma-style title label above top-left corner
+      ctx.font = `600 ${fontSize}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.textBaseline = "bottom";
+      ctx.fillStyle = isSelected
+        ? "#3b82f6"
+        : isHovered
+          ? accent
+          : isLight
+            ? "rgba(15, 23, 42, 0.68)"
+            : "rgba(244, 244, 246, 0.7)";
+      ctx.fillText(labelText, node.x + 2 / z, node.y - pad);
+
+      // Resize handles + dimension pill when selected
+      if (isSelected) {
+        const hs = 8 / z;
+        const pts = getFrameHandlePositions(node);
+        ctx.lineWidth = 1.6 / z;
+        pts.forEach((pt) => {
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "#3b82f6";
+          ctx.fillRect(pt.x - hs / 2, pt.y - hs / 2, hs, hs);
+          ctx.strokeRect(pt.x - hs / 2, pt.y - hs / 2, hs, hs);
+        });
+
+        const dimText = `${Math.round(node.w)} × ${Math.round(node.h)}`;
+        const dimFont = Math.max(9, Math.min(14, 10.5 / z));
+        ctx.font = `600 ${dimFont}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
+        const tw = ctx.measureText(dimText).width;
+        const pillW = tw + 12 / z;
+        const pillH = dimFont + 7 / z;
+        const pillX = node.x + node.w / 2 - pillW / 2;
+        const pillY = node.y + node.h + 8 / z;
+        drawRoundedRect(pillX, pillY, pillW, pillH, 4 / z);
+        ctx.fillStyle = "#3b82f6";
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(dimText, node.x + node.w / 2, pillY + pillH / 2 + 0.5 / z);
+        ctx.textAlign = "left";
+      }
+
+      ctx.restore();
+      return;
+    }
+
     // Minimal Document Card Rendering
     if (node.kind === "doc") {
       drawRoundedRect(node.x, node.y, node.w, node.h, 18);
@@ -2871,12 +2952,54 @@ const archflowApi = {
     ctx.translate(state.camera.x, state.camera.y);
     ctx.scale(state.camera.zoom, state.camera.zoom);
 
+    // Draw frames first so cards, stickies, edges, text, and strokes sit inside them
+    state.nodes.forEach((n) => {
+      if (n.kind === "frame") drawAppleNode(n);
+    });
     state.stickies.forEach(drawSticky);
-    state.nodes.forEach(drawAppleNode);
+    state.nodes.forEach((n) => {
+      if (n.kind !== "frame") drawAppleNode(n);
+    });
     state.edges.forEach(drawAppleEdge);
     state.texts.forEach(drawTextLabel);
     drawStrokes();
     collabClient.drawRemoteSelections();
+
+    // Live Frame Drag-to-Create Preview (Figma-style)
+    if (frameDraft) {
+      const fx = Math.min(frameDraft.startX, frameDraft.currentX);
+      const fy = Math.min(frameDraft.startY, frameDraft.currentY);
+      const fw = Math.abs(frameDraft.currentX - frameDraft.startX);
+      const fh = Math.abs(frameDraft.currentY - frameDraft.startY);
+      const z = Math.max(0.25, state.camera.zoom);
+      ctx.save();
+      drawRoundedRect(fx, fy, fw, fh, 6 / z);
+      ctx.fillStyle = "rgba(59, 130, 246, 0.08)";
+      ctx.fill();
+      ctx.lineWidth = 1.6 / z;
+      ctx.strokeStyle = "#3b82f6";
+      ctx.setLineDash([6 / z, 4 / z]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (fw > 4 && fh > 4) {
+        const dimText = `${Math.round(fw)} × ${Math.round(fh)}`;
+        const dimFont = Math.max(9, Math.min(14, 10.5 / z));
+        ctx.font = `600 ${dimFont}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
+        const tw = ctx.measureText(dimText).width;
+        const pillW = tw + 12 / z;
+        const pillH = dimFont + 7 / z;
+        const pillX = fx + fw / 2 - pillW / 2;
+        const pillY = fy + fh + 8 / z;
+        drawRoundedRect(pillX, pillY, pillW, pillH, 4 / z);
+        ctx.fillStyle = "#3b82f6";
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(dimText, fx + fw / 2, pillY + pillH / 2 + 0.5 / z);
+      }
+      ctx.restore();
+    }
 
     // Live Connector Line Preview
     if (activeTool === "connect" && connectStartNodeId) {
@@ -2904,6 +3027,95 @@ const archflowApi = {
     requestAnimationFrame(renderLoop);
   }
 
+  // Frame handle helpers (Figma-style 8-point resize)
+  function getFrameHandlePositions(node) {
+    return [
+      { type: "nw", x: node.x, y: node.y, cursor: "nwse-resize" },
+      { type: "n", x: node.x + node.w / 2, y: node.y, cursor: "ns-resize" },
+      { type: "ne", x: node.x + node.w, y: node.y, cursor: "nesw-resize" },
+      { type: "e", x: node.x + node.w, y: node.y + node.h / 2, cursor: "ew-resize" },
+      { type: "se", x: node.x + node.w, y: node.y + node.h, cursor: "nwse-resize" },
+      { type: "s", x: node.x + node.w / 2, y: node.y + node.h, cursor: "ns-resize" },
+      { type: "sw", x: node.x, y: node.y + node.h, cursor: "nesw-resize" },
+      { type: "w", x: node.x, y: node.y + node.h / 2, cursor: "ew-resize" },
+    ];
+  }
+
+  function getFrameResizeHandle(screenX, screenY, node) {
+    if (!node || node.kind !== "frame") return null;
+    const handles = getFrameHandlePositions(node);
+    for (const h of handles) {
+      const sp = worldToScreen(h.x, h.y);
+      if (Math.abs(sp.x - screenX) <= 10 && Math.abs(sp.y - screenY) <= 10) {
+        return h;
+      }
+    }
+    return null;
+  }
+
+  function getFrameTitleHit(wx, wy, node) {
+    if (!node || node.kind !== "frame") return false;
+    const z = Math.max(0.25, state.camera.zoom);
+    const fontSize = Math.max(10, Math.min(18, 12 / z));
+    const pad = 6 / z;
+    ctx.save();
+    ctx.font = `600 ${fontSize}px Inter, -apple-system, BlinkMacSystemFont, sans-serif`;
+    const labelW = Math.max(48 / z, ctx.measureText(node.title || "Frame").width + 8 / z);
+    ctx.restore();
+    return (
+      wx >= node.x - 4 / z &&
+      wx <= node.x + labelW &&
+      wy >= node.y - pad - fontSize - 6 / z &&
+      wy <= node.y
+    );
+  }
+
+  function nextFrameTitle() {
+    const count = state.nodes.filter((n) => n.kind === "frame").length;
+    return `Frame ${count + 1}`;
+  }
+
+  function collectFrameChildren(frame) {
+    const children = [];
+    const inside = (item) => {
+      if (!item || item.id === frame.id) return false;
+      const w = item.w || 160;
+      const h = item.h || 60;
+      const cx = item.x + w / 2;
+      const cy = item.y + h / 2;
+      return (
+        cx >= frame.x &&
+        cx <= frame.x + frame.w &&
+        cy >= frame.y &&
+        cy <= frame.y + frame.h
+      );
+    };
+    state.nodes.forEach((n) => {
+      if (n.kind !== "frame" && inside(n)) {
+        children.push({ item: n, offsetX: n.x - frame.x, offsetY: n.y - frame.y });
+      }
+    });
+    state.stickies.forEach((s) => {
+      if (inside(s)) {
+        children.push({ item: s, offsetX: s.x - frame.x, offsetY: s.y - frame.y });
+      }
+    });
+    state.texts.forEach((t) => {
+      const box = measureTextBox(t);
+      const cx = t.x + box.w / 2;
+      const cy = t.y + box.h / 2;
+      if (
+        cx >= frame.x &&
+        cx <= frame.x + frame.w &&
+        cy >= frame.y &&
+        cy <= frame.y + frame.h
+      ) {
+        children.push({ item: t, offsetX: t.x - frame.x, offsetY: t.y - frame.y });
+      }
+    });
+    return children;
+  }
+
   // Hit Testing
   function hitTest(wx, wy) {
     for (let i = state.texts.length - 1; i >= 0; i--) {
@@ -2918,8 +3130,10 @@ const archflowApi = {
         return { type: "text", id: t.id, item: t };
       }
     }
+    // Non-frame nodes always sit above frames
     for (let i = state.nodes.length - 1; i >= 0; i--) {
       const n = state.nodes[i];
+      if (n.kind === "frame") continue;
       if (wx >= n.x && wx <= n.x + n.w && wy >= n.y && wy <= n.y + n.h) {
         return { type: "node", id: n.id, item: n };
       }
@@ -2939,6 +3153,17 @@ const archflowApi = {
       const p2 = getAnchorPoint(n2, n1);
       const dist = pointToSegmentDist(wx, wy, p1.x, p1.y, p2.x, p2.y);
       if (dist < 12) return { type: "edge", id: e.id, item: e };
+    }
+    // Frames hit-test last (body or top-left title label)
+    for (let i = state.nodes.length - 1; i >= 0; i--) {
+      const n = state.nodes[i];
+      if (n.kind !== "frame") continue;
+      if (
+        getFrameTitleHit(wx, wy, n) ||
+        (wx >= n.x && wx <= n.x + n.w && wy >= n.y && wy <= n.y + n.h)
+      ) {
+        return { type: "node", id: n.id, item: n };
+      }
     }
     return null;
   }
@@ -3299,29 +3524,31 @@ const archflowApi = {
       return;
     }
 
+    if (selection && selection.type === "node" && selection.item?.kind === "frame" && collabClient.canEdit()) {
+      const fh = getFrameResizeHandle(sx, sy, selection.item);
+      if (fh) {
+        pushHistory();
+        activeFrameResize = {
+          item: selection.item,
+          handle: fh.type,
+          origX: selection.item.x,
+          origY: selection.item.y,
+          origW: selection.item.w,
+          origH: selection.item.h,
+        };
+        canvas.setPointerCapture?.(e.pointerId);
+        return;
+      }
+    }
+
     if (activeTool === "node") {
-      pushHistory();
-      const newNode = {
-        id: "n_" + Date.now(),
-        x: snapVal(w.x - 95),
-        y: snapVal(w.y - 42),
-        w: 195,
-        h: 86,
-        tier: "SERVICE",
-        title: "Microservice",
-        subtitle: "REST / gRPC",
-        color: "#3b82f6",
-        notes: "",
-        attachments: [],
-        technologies: [],
-        status: "Planned",
-        owner: "",
-        links: [],
-        singlePointOfFailure: false,
+      frameDraft = {
+        startX: snapVal(w.x),
+        startY: snapVal(w.y),
+        currentX: snapVal(w.x),
+        currentY: snapVal(w.y),
       };
-      state.nodes.push(newNode);
-      setTool("select");
-      setSelection({ type: "node", id: newNode.id, item: newNode });
+      canvas.setPointerCapture?.(e.pointerId);
       return;
     }
 
@@ -3376,6 +3603,10 @@ const archflowApi = {
         pushHistory();
         isDragging = true;
         dragOffset = { x: w.x - hit.item.x, y: w.y - hit.item.y };
+        frameDragChildren =
+          hit.type === "node" && hit.item.kind === "frame"
+            ? collectFrameChildren(hit.item)
+            : null;
       }
     } else {
       clearSelection();
@@ -3410,9 +3641,57 @@ const archflowApi = {
       return;
     }
 
+    if (frameDraft) {
+      frameDraft.currentX = snapVal(w.x);
+      frameDraft.currentY = snapVal(w.y);
+      canvas.style.cursor = "crosshair";
+      collabClient.sendCursor(w.x, w.y);
+      return;
+    }
+
+    if (activeFrameResize) {
+      const r = activeFrameResize;
+      const minSize = 40;
+      let nextX = r.origX;
+      let nextY = r.origY;
+      let nextW = r.origW;
+      let nextH = r.origH;
+      const wx = snapVal(w.x);
+      const wy = snapVal(w.y);
+      if (r.handle.includes("e")) {
+        nextW = Math.max(minSize, wx - r.origX);
+      }
+      if (r.handle.includes("s")) {
+        nextH = Math.max(minSize, wy - r.origY);
+      }
+      if (r.handle.includes("w")) {
+        const right = r.origX + r.origW;
+        nextX = Math.min(wx, right - minSize);
+        nextW = right - nextX;
+      }
+      if (r.handle.includes("n")) {
+        const bottom = r.origY + r.origH;
+        nextY = Math.min(wy, bottom - minSize);
+        nextH = bottom - nextY;
+      }
+      r.item.x = nextX;
+      r.item.y = nextY;
+      r.item.w = nextW;
+      r.item.h = nextH;
+      collabClient.queueLocalSync();
+      collabClient.sendCursor(w.x, w.y);
+      return;
+    }
+
     if (isDragging && selection && selection.item) {
       selection.item.x = snapVal(w.x - dragOffset.x);
       selection.item.y = snapVal(w.y - dragOffset.y);
+      if (frameDragChildren && selection.item.kind === "frame") {
+        frameDragChildren.forEach((child) => {
+          child.item.x = selection.item.x + child.offsetX;
+          child.item.y = selection.item.y + child.offsetY;
+        });
+      }
       collabClient.queueLocalSync();
       collabClient.sendCursor(w.x, w.y);
       return;
@@ -3444,17 +3723,78 @@ const archflowApi = {
       return;
     }
 
+    if (selection && selection.type === "node" && selection.item?.kind === "frame" && collabClient.canEdit()) {
+      const fh = getFrameResizeHandle(sx, sy, selection.item);
+      if (fh) {
+        canvas.style.cursor = fh.cursor;
+        collabClient.sendCursor(w.x, w.y);
+        return;
+      }
+    }
+
     const hit = hitTest(w.x, w.y);
     hoveredNodeId = hit && hit.type === "node" ? hit.id : null;
-    canvas.style.cursor = hit
-      ? "pointer"
-      : activeTool === "pan" || spacePressed
-        ? "grab"
-        : "default";
+    canvas.style.cursor =
+      activeTool === "node"
+        ? "crosshair"
+        : hit
+          ? "pointer"
+          : activeTool === "pan" || spacePressed
+            ? "grab"
+            : "default";
     collabClient.sendCursor(w.x, w.y);
   });
 
   canvas.addEventListener("pointerup", () => {
+    if (frameDraft) {
+      const rawW = Math.abs(frameDraft.currentX - frameDraft.startX);
+      const rawH = Math.abs(frameDraft.currentY - frameDraft.startY);
+      const isClick = rawW < 16 && rawH < 16;
+      const fx = isClick
+        ? snapVal(frameDraft.startX - 210)
+        : Math.min(frameDraft.startX, frameDraft.currentX);
+      const fy = isClick
+        ? snapVal(frameDraft.startY - 140)
+        : Math.min(frameDraft.startY, frameDraft.currentY);
+      const fw = isClick ? 420 : Math.max(40, rawW);
+      const fh = isClick ? 280 : Math.max(40, rawH);
+
+      pushHistory();
+      const newFrame = {
+        id: "f_" + Date.now(),
+        kind: "frame",
+        x: fx,
+        y: fy,
+        w: fw,
+        h: fh,
+        tier: "SERVICE",
+        title: nextFrameTitle(),
+        subtitle: "",
+        color: "#3b82f6",
+        fillColor: "",
+        notes: "",
+        attachments: [],
+        technologies: [],
+        status: "Planned",
+        owner: "",
+        links: [],
+        singlePointOfFailure: false,
+      };
+      state.nodes.push(newFrame);
+      frameDraft = null;
+      setTool("select");
+      setSelection({ type: "node", id: newFrame.id, item: newFrame });
+      collabClient.queueLocalSync(true);
+      showToast(`Created ${newFrame.title} (${Math.round(fw)} × ${Math.round(fh)})`);
+      return;
+    }
+    if (activeFrameResize) {
+      activeFrameResize = null;
+      collabClient.queueLocalSync(true);
+    }
+    if (frameDragChildren) {
+      frameDragChildren = null;
+    }
     if (isPanning) {
       isPanning = false;
       canvas.style.cursor =
@@ -6141,7 +6481,14 @@ const archflowApi = {
     }
     if (e.key.toLowerCase() === "v") setTool("select");
     if (e.key.toLowerCase() === "h") setTool("pan");
-    if (e.key.toLowerCase() === "n") setTool("node");
+    if (
+      (e.key.toLowerCase() === "n" || e.key.toLowerCase() === "f") &&
+      !e.metaKey &&
+      !e.ctrlKey &&
+      !e.altKey
+    ) {
+      setTool("node");
+    }
     if (e.key.toLowerCase() === "c" && !e.metaKey && !e.ctrlKey)
       setTool("connect");
     if (e.key.toLowerCase() === "s" && !e.metaKey && !e.ctrlKey)
