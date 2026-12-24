@@ -2,6 +2,7 @@ import mysql from "mysql2/promise";
 import dotenv from "dotenv";
 import { migrateCloudBoardFeatures } from "../migrations/001_cloud_sharing_and_versions.js";
 import { migratePrivateBoardSharing } from "../migrations/002_private_board_sharing.js";
+import { migrateCollaborativeEditing } from "../migrations/003_collaborative_editing.js";
 
 dotenv.config();
 
@@ -88,6 +89,7 @@ export async function initDatabase() {
 
     await migrateCloudBoardFeatures(conn);
     await migratePrivateBoardSharing(conn);
+    await migrateCollaborativeEditing(conn);
 
     console.log(
       "MySQL / TiDB Cloud tables verified (users, boards, board_versions, board_shares, board_share_invites)",

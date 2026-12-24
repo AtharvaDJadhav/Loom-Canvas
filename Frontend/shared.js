@@ -20,6 +20,7 @@ const summary = document.getElementById("sharedSummary");
 const svg = document.getElementById("architectureSvg");
 const componentList = document.getElementById("sharedComponents");
 const privateShareActions = document.getElementById("privateShareActions");
+const openLiveEditorLink = document.getElementById("openLiveEditorLink");
 const shareLabel = document.querySelector(".readonly");
 
 function setStatus(message, isError = false) {
@@ -217,6 +218,7 @@ function renderComponents(nodes) {
 
 async function loadSharedBoard() {
   privateShareActions.hidden = true;
+  if (openLiveEditorLink) openLiveEditorLink.hidden = true;
   const token = new URLSearchParams(window.location.search).get("token");
   if (!token || !/^[a-f0-9]{64}$/.test(token)) {
     title.textContent = "Shared board unavailable";
@@ -258,10 +260,21 @@ async function loadSharedBoard() {
     const nodes = Array.isArray(board.canvas?.nodes) ? board.canvas.nodes : [];
     const edges = Array.isArray(board.canvas?.edges) ? board.canvas.edges : [];
     title.textContent = board.title || "Shared architecture";
+    const isEditor = board.role === "editor";
     shareLabel.textContent =
       board.accessType === "private"
-        ? "Private · read-only"
-        : "Public · read-only";
+        ? isEditor
+          ? "Private · live edit"
+          : "Private · read-only"
+        : isEditor
+          ? "Public · live edit"
+          : "Public · read-only";
+    if (isEditor && openLiveEditorLink) {
+      const editorUrl = new URL("./index.html", window.location.href);
+      editorUrl.searchParams.set("share", token);
+      openLiveEditorLink.href = editorUrl.href;
+      openLiveEditorLink.hidden = false;
+    }
     summary.textContent = `${nodes.length} component${nodes.length === 1 ? "" : "s"} · ${edges.length} connection${edges.length === 1 ? "" : "s"}`;
     renderDiagram(nodes, edges);
     renderComponents(nodes);

@@ -4,8 +4,11 @@ import jwt from 'jsonwebtoken';
 import { createPublicKey } from 'crypto';
 import pool from '../config/db.js';
 import { requireAuth } from '../middleware/auth.js';
+import { createOAuthState, verifyOAuthState } from '../lib/oauthState.js';
+import { isProduction } from '../lib/envCheck.js';
 
 const router = express.Router();
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function signToken(user) {
   return jwt.sign(
@@ -244,6 +247,7 @@ router.get('/oauth/:provider', (req, res) => {
   }
 
   const redirectUri = oauthRedirectUri(config, provider);
+  const state = createOAuthState(provider);
   let authorizationUrl;
   if (provider === 'google') {
     authorizationUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -255,6 +259,7 @@ router.get('/oauth/:provider', (req, res) => {
       'openid email profile',
     );
     authorizationUrl.searchParams.set('access_type', 'offline');
+    authorizationUrl.searchParams.set('state', state);
   } else if (provider === 'apple') {
     authorizationUrl = new URL('https://appleid.apple.com/auth/authorize');
     authorizationUrl.searchParams.set('client_id', config.clientId);
@@ -262,6 +267,7 @@ router.get('/oauth/:provider', (req, res) => {
     authorizationUrl.searchParams.set('response_type', 'code');
     authorizationUrl.searchParams.set('scope', 'name email');
     authorizationUrl.searchParams.set('response_mode', 'form_post');
+    authorizationUrl.searchParams.set('state', state);
   } else {
     authorizationUrl = new URL(
       'https://github.com/login/oauth/authorize',
@@ -269,6 +275,7 @@ router.get('/oauth/:provider', (req, res) => {
     authorizationUrl.searchParams.set('client_id', config.clientId);
     authorizationUrl.searchParams.set('redirect_uri', redirectUri);
     authorizationUrl.searchParams.set('scope', 'user:email');
+    authorizationUrl.searchParams.set('state', state);
   }
 
   if (req.query.mode === 'json') {
@@ -294,8 +301,14 @@ async function handleOAuthCallback(req, res) {
 
   try {
     const code = req.query.code || req.body?.code;
+    const stateParam = req.query.state || req.body?.state;
     if (!code) {
       return res.status(400).json({ error: 'OAuth code is required' });
+    }
+    if (!verifyOAuthState(stateParam, provider)) {
+      return res.status(400).json({
+        error: 'OAuth session expired or invalid. Please try signing in again.',
+      });
     }
 
     let profile;
@@ -330,7 +343,7 @@ async function handleOAuthCallback(req, res) {
     console.error(`${provider} OAuth callback error:`, error);
     res.status(502).json({
       error: `${provider} OAuth authentication failed`,
-      details: error.message,
+      ...(isProduction() ? {} : { details: error.message }),
     });
   }
 }
@@ -347,14 +360,23 @@ router.post('/register', async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    if (!name?.trim() || !email?.trim() || !password) {
+    if (!name?.trim() || !email?.trim() || typeof password !== 'string' || !password) {
       return res.status(400).json({ error: 'Name, email, and password are required' });
+    }
+    if (name.trim().length > 120) {
+      return res.status(400).json({ error: 'Name must be at most 120 characters' });
     }
     if (password.length < 6) {
       return res.status(400).json({ error: 'Password must be at least 6 characters' });
     }
+    if (password.length > 128) {
+      return res.status(400).json({ error: 'Password must be at most 128 characters' });
+    }
 
     const normalizedEmail = email.trim().toLowerCase();
+    if (normalizedEmail.length > 190 || !EMAIL_PATTERN.test(normalizedEmail)) {
+      return res.status(400).json({ error: 'Please provide a valid email address' });
+    }
     const [existing] = await pool.query('SELECT id FROM users WHERE email = ?', [normalizedEmail]);
     if (existing.length > 0) {
       return res.status(409).json({ error: 'An account with this email already exists' });
@@ -380,7 +402,7 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-    if (!email?.trim() || !password) {
+    if (!email?.trim() || typeof password !== 'string' || !password || password.length > 128) {
       return res.status(400).json({ error: 'Email and password are required' });
     }
 

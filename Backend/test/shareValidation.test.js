@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { validateShareCreation } from "../lib/shareValidation.js";
 
-test("defaults share links to public for existing clients", () => {
+test("defaults share links to public read-only for existing clients", () => {
   assert.deepEqual(validateShareCreation(), {
     accessType: "public",
+    role: "viewer",
     emails: [],
   });
   assert.deepEqual(validateShareCreation({}), {
     accessType: "public",
+    role: "viewer",
     emails: [],
   });
 });
@@ -21,6 +23,7 @@ test("normalizes and deduplicates invited email addresses for private links", ()
     }),
     {
       accessType: "private",
+      role: "viewer",
       emails: ["person@example.com", "team@example.org"],
     },
   );

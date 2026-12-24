@@ -75,7 +75,7 @@ router.get("/:token", async (req, res) => {
   try {
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const [rows] = await pool.query(
-      `SELECT s.id, s.access_type, b.title, b.canvas_json
+      `SELECT s.id, s.board_id, s.access_type, s.role, b.title, b.canvas_json
        FROM board_shares AS s
        INNER JOIN boards AS b ON b.id = s.board_id
        WHERE s.token_hash = ? AND s.revoked_at IS NULL`,
@@ -111,8 +111,10 @@ router.get("/:token", async (req, res) => {
 
         return res.json({
           board: {
+            id: share.board_id,
             title: share.title,
             accessType: share.access_type,
+            role: share.role || "viewer",
             canvas: projectSharedCanvas(share.canvas_json),
           },
         });

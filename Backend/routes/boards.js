@@ -8,6 +8,7 @@ import {
   validateShareId,
 } from "../lib/boardValidation.js";
 import { validateShareCreation } from "../lib/shareValidation.js";
+import { syncRoomSnapshot } from "../realtime/collabServer.js";
 
 const router = express.Router();
 
@@ -247,7 +248,7 @@ router.get("/:id/shares", async (req, res) => {
     const board = await getOwnedBoard(pool, boardId, req.user.id);
     if (!board) return res.status(404).json({ error: "Board not found" });
     const [shares] = await pool.query(
-      `SELECT id, access_type, created_at, revoked_at
+      `SELECT id, access_type, role, created_at, revoked_at
        FROM board_shares
        WHERE board_id = ? AND user_id = ?
        ORDER BY id DESC`,
@@ -272,6 +273,7 @@ router.get("/:id/shares", async (req, res) => {
       shares: shares.map((share) => ({
         id: String(share.id),
         access_type: share.access_type,
+        role: share.role || "viewer",
         emails: emailsByShareId.get(String(share.id)) || [],
         created_at: share.created_at,
         revoked_at: share.revoked_at,
@@ -306,9 +308,9 @@ router.post("/:id/shares", async (req, res) => {
     await conn.beginTransaction();
     transactionOpen = true;
     const [result] = await conn.query(
-      `INSERT INTO board_shares (board_id, user_id, token_hash, access_type)
-       VALUES (?, ?, ?, ?)`,
-      [boardId, req.user.id, tokenHash, shareSettings.accessType],
+      `INSERT INTO board_shares (board_id, user_id, token_hash, access_type, role)
+       VALUES (?, ?, ?, ?, ?)`,
+      [boardId, req.user.id, tokenHash, shareSettings.accessType, shareSettings.role],
     );
     if (shareSettings.emails.length) {
       await conn.query(
@@ -323,6 +325,7 @@ router.post("/:id/shares", async (req, res) => {
       share: {
         id: String(result.insertId),
         access_type: shareSettings.accessType,
+        role: shareSettings.role,
         emails: shareSettings.emails,
       },
       token,
@@ -513,6 +516,8 @@ router.post("/:id/versions/:versionId/restore", async (req, res) => {
     }
     await conn.commit();
     transactionOpen = false;
+
+    syncRoomSnapshot(boardId, version.title, restoredCanvas);
 
     res.json({
       board: {

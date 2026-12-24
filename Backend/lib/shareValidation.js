@@ -11,6 +11,11 @@ export function validateShareCreation(input) {
     throw new Error("Share type must be public or private.");
   }
 
+  const role = input.role ?? "viewer";
+  if (role !== "viewer" && role !== "editor") {
+    throw new Error("Share role must be viewer or editor.");
+  }
+
   if (accessType === "public") {
     if (
       input.emails !== undefined &&
@@ -18,7 +23,7 @@ export function validateShareCreation(input) {
     ) {
       throw new Error("Public links cannot include invite-only email addresses.");
     }
-    return { accessType, emails: [] };
+    return { accessType, role, emails: [] };
   }
 
   if (!Array.isArray(input.emails) || input.emails.length === 0) {
@@ -47,5 +52,5 @@ export function validateShareCreation(input) {
   if (!emails.length) {
     throw new Error("Private links require at least one invited email address.");
   }
-  return { accessType, emails };
+  return { accessType, role, emails };
 }

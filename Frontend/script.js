@@ -1,4 +1,9 @@
 import {
+  applyCanvasOps,
+  computeCanvasOps,
+  createSyncSnapshot,
+} from "./collabOps.mjs";
+import {
   analyzeArchitecture,
   applyArchitecturePatch,
   createArchitectureMarkdown,
@@ -332,6 +337,647 @@ const archflowApi = {
   let autoSaveTimer = null;
   let lightboxCurrentNode = null;
   let activeTextResize = null;
+
+  // Real-time multiplayer collaboration client (WebSocket + per-item op sync + named cursors)
+  const WS_BASE_URL = API_BASE_URL.replace(/^http/i, "ws");
+  const collabClient = {
+    ws: null,
+    connected: false,
+    connecting: false,
+    manualClose: false,
+    boardId: null,
+    shareToken: null,
+    guestName: null,
+    self: null,
+    remoteCursors: new Map(),
+    lastSyncedSnapshot: null,
+    applyingRemote: false,
+    opSyncTimer: null,
+    reconnectTimer: null,
+    reconnectDelay: 1200,
+    lastCursorSentAt: 0,
+    lastCursorX: null,
+    lastCursorY: null,
+    lastCursorTool: null,
+    lastCursorSelectionKey: "",
+
+    isLive() {
+      return this.connected && this.ws?.readyState === WebSocket.OPEN;
+    },
+
+    canEdit() {
+      if (!this.isLive()) return true;
+      return this.self?.role === "owner" || this.self?.role === "editor";
+    },
+
+    isShareSession() {
+      return Boolean(this.shareToken);
+    },
+
+    getSelectedIds() {
+      if (!selection) return [];
+      const id = selection.id ?? selection.item?.id;
+      return id !== undefined && id !== null ? [String(id)] : [];
+    },
+
+    updatePresenceUI() {
+      const bar = document.getElementById("collabPresenceBar");
+      const dot = document.getElementById("collabStatusDot");
+      const avatars = document.getElementById("collabAvatars");
+      const badge = document.getElementById("collabRoleBadge");
+      if (!bar || !dot || !avatars || !badge) return;
+
+      const shouldShow =
+        this.isLive() || this.connecting || Boolean(this.shareToken);
+      bar.classList.toggle("hidden", !shouldShow);
+      if (!shouldShow) return;
+
+      if (this.isLive()) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400 shrink-0";
+        dot.title = "Live collaboration connected";
+      } else if (this.connecting) {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0";
+        dot.title = "Connecting to live session...";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-rose-400 shrink-0";
+        dot.title = "Disconnected — retrying...";
+      }
+
+      avatars.replaceChildren();
+      const people = [];
+      if (this.self) people.push({ ...this.self, isSelf: true });
+      for (const peer of this.remoteCursors.values()) {
+        people.push({ ...peer, isSelf: false });
+      }
+
+      const maxVisible = 4;
+      people.slice(0, maxVisible).forEach((person) => {
+        const chip = document.createElement("div");
+        const initials = String(person.name || "?")
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((part) => part[0].toUpperCase())
+          .join("");
+        chip.className =
+          "w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold text-white ring-2 ring-black/40 select-none";
+        chip.style.background = person.color || "#3b82f6";
+        chip.textContent = initials || "?";
+        chip.title = `${person.name}${person.isSelf ? " (You)" : ""} · ${person.role || "editor"}`;
+        avatars.appendChild(chip);
+      });
+
+      if (people.length > maxVisible) {
+        const overflow = document.createElement("div");
+        overflow.className =
+          "w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold text-white bg-zinc-700 ring-2 ring-black/40";
+        overflow.textContent = `+${people.length - maxVisible}`;
+        overflow.title = people
+          .slice(maxVisible)
+          .map((p) => p.name)
+          .join(", ");
+        avatars.appendChild(overflow);
+      }
+
+      if (this.self?.role === "viewer") {
+        badge.textContent = "View only";
+        badge.className =
+          "text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300";
+        badge.classList.remove("hidden");
+      } else if (people.length > 1) {
+        badge.textContent = `${people.length} live`;
+        badge.className =
+          "text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300";
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    },
+
+    disconnect() {
+      this.manualClose = true;
+      clearTimeout(this.reconnectTimer);
+      clearTimeout(this.opSyncTimer);
+      this.reconnectTimer = null;
+      this.opSyncTimer = null;
+      this.connected = false;
+      this.connecting = false;
+      this.self = null;
+      this.remoteCursors.clear();
+      this.lastSyncedSnapshot = null;
+      if (this.ws) {
+        try {
+          this.ws.close();
+        } catch {
+          // Ignore close error.
+        }
+        this.ws = null;
+      }
+      this.updatePresenceUI();
+    },
+
+    connect({ boardId = null, shareToken = null, guestName = null } = {}) {
+      if (!boardId && !shareToken) return;
+      const sameTarget =
+        this.boardId === boardId &&
+        this.shareToken === shareToken &&
+        (this.connected || this.connecting);
+      if (sameTarget) return;
+
+      this.disconnect();
+      this.manualClose = false;
+      this.boardId = boardId;
+      this.shareToken = shareToken;
+      if (guestName !== null) this.guestName = guestName;
+      this.openSocket();
+    },
+
+    openSocket() {
+      if (this.manualClose || (!this.boardId && !this.shareToken)) return;
+      this.connecting = true;
+      this.updatePresenceUI();
+
+      let ws;
+      try {
+        ws = new WebSocket(`${WS_BASE_URL}/ws`);
+      } catch (err) {
+        console.warn("WebSocket creation failed:", err);
+        this.connecting = false;
+        this.scheduleReconnect();
+        return;
+      }
+      this.ws = ws;
+
+      ws.addEventListener("open", () => {
+        if (this.ws !== ws) return;
+        ws.send(
+          JSON.stringify({
+            type: "join",
+            boardId: this.boardId,
+            shareToken: this.shareToken,
+            token: archflowApi.getToken() || undefined,
+            guestName: this.guestName || undefined,
+          }),
+        );
+      });
+
+      ws.addEventListener("message", (event) => {
+        if (this.ws !== ws) return;
+        let msg;
+        try {
+          msg = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+        this.handleMessage(msg);
+      });
+
+      ws.addEventListener("close", (event) => {
+        if (this.ws !== ws) return;
+        this.ws = null;
+        this.connected = false;
+        this.connecting = false;
+        this.remoteCursors.clear();
+        this.updatePresenceUI();
+        if (!this.manualClose && event.code !== 1008) {
+          this.scheduleReconnect();
+        }
+      });
+
+      ws.addEventListener("error", () => {
+        // close listener handles reconnect.
+      });
+    },
+
+    scheduleReconnect() {
+      if (this.manualClose || this.reconnectTimer) return;
+      const delay = this.reconnectDelay;
+      this.reconnectDelay = Math.min(10000, this.reconnectDelay * 1.6);
+      this.reconnectTimer = setTimeout(() => {
+        this.reconnectTimer = null;
+        this.openSocket();
+      }, delay);
+    },
+
+    handleMessage(msg) {
+      if (!msg || typeof msg !== "object") return;
+
+      if (msg.type === "error") {
+        if (msg.code === 401 || msg.code === 403 || msg.code === 404) {
+          this.manualClose = true;
+          showToast(msg.message || "Unable to join live board");
+          if (this.shareToken && msg.code === 401) {
+            openAuthModal(
+              "Sign in with an invited email to join this private board.",
+            );
+          }
+        } else if (msg.message) {
+          showToast(msg.message);
+        }
+        this.updatePresenceUI();
+        return;
+      }
+
+      if (msg.type === "welcome") {
+        this.connecting = false;
+        this.connected = true;
+        this.reconnectDelay = 1200;
+        this.self = msg.self;
+        this.boardId = msg.boardId;
+
+        const preserveCamera = state.id === msg.boardId;
+        const previousCamera = state.camera;
+
+        this.applyingRemote = true;
+        try {
+          state = {
+            id: msg.boardId,
+            title: msg.title || "Untitled Canvas",
+            camera: preserveCamera
+              ? previousCamera
+              : msg.canvas?.camera || { x: 0, y: 0, zoom: 1 },
+            nodes: Array.isArray(msg.canvas?.nodes) ? msg.canvas.nodes : [],
+            edges: Array.isArray(msg.canvas?.edges) ? msg.canvas.edges : [],
+            stickies: Array.isArray(msg.canvas?.stickies)
+              ? msg.canvas.stickies
+              : [],
+            texts: (Array.isArray(msg.canvas?.texts) ? msg.canvas.texts : []).map(
+              (text) => normalizeTextItem(text),
+            ),
+            strokes: Array.isArray(msg.canvas?.strokes)
+              ? msg.canvas.strokes
+              : [],
+          };
+          restoreImagePreviews();
+          const titleInput = document.getElementById("boardTitleInput");
+          if (titleInput) titleInput.value = state.title;
+          autoResizeBoardTitleInput();
+          updateZoomReadout();
+          this.lastSyncedSnapshot = createSyncSnapshot(state);
+        } finally {
+          this.applyingRemote = false;
+        }
+
+        this.remoteCursors.clear();
+        (msg.peers || []).forEach((peer) => {
+          this.remoteCursors.set(peer.clientId, {
+            ...peer,
+            targetX: Number(peer.x) || 0,
+            targetY: Number(peer.y) || 0,
+            renderX: Number(peer.x) || 0,
+            renderY: Number(peer.y) || 0,
+            hasCursor: Boolean(peer.hasCursor),
+            lastSeen: Date.now(),
+          });
+        });
+
+        this.updatePresenceUI();
+        setSaveStatus("Saved");
+        if (this.shareToken) {
+          showToast(
+            msg.self?.role === "viewer"
+              ? `Viewing "${state.title}" live (read-only)`
+              : `Editing "${state.title}" live as ${msg.self?.name || "Guest"}`,
+          );
+        } else if (this.remoteCursors.size > 0) {
+          showToast(`${this.remoteCursors.size} collaborator(s) here now`);
+        }
+        return;
+      }
+
+      if (msg.type === "peer:join" && msg.peer) {
+        this.remoteCursors.set(msg.peer.clientId, {
+          ...msg.peer,
+          targetX: Number(msg.peer.x) || 0,
+          targetY: Number(msg.peer.y) || 0,
+          renderX: Number(msg.peer.x) || 0,
+          renderY: Number(msg.peer.y) || 0,
+          hasCursor: Boolean(msg.peer.hasCursor),
+          lastSeen: Date.now(),
+        });
+        this.updatePresenceUI();
+        showToast(`${msg.peer.name} joined`);
+        return;
+      }
+
+      if (msg.type === "peer:leave") {
+        const leaving = this.remoteCursors.get(msg.clientId);
+        this.remoteCursors.delete(msg.clientId);
+        this.updatePresenceUI();
+        if (leaving?.name) showToast(`${leaving.name} left`);
+        return;
+      }
+
+      if (msg.type === "cursor" && msg.clientId) {
+        const existing = this.remoteCursors.get(msg.clientId);
+        const targetX = Number(msg.x) || 0;
+        const targetY = Number(msg.y) || 0;
+        if (existing) {
+          if (!existing.hasCursor) {
+            existing.renderX = targetX;
+            existing.renderY = targetY;
+          }
+          existing.name = msg.name || existing.name;
+          existing.color = msg.color || existing.color;
+          existing.role = msg.role || existing.role;
+          existing.targetX = targetX;
+          existing.targetY = targetY;
+          existing.hasCursor = true;
+          existing.tool = msg.tool || "select";
+          existing.selectedIds = Array.isArray(msg.selectedIds)
+            ? msg.selectedIds
+            : [];
+          existing.lastSeen = Date.now();
+        } else {
+          this.remoteCursors.set(msg.clientId, {
+            clientId: msg.clientId,
+            name: msg.name || "Collaborator",
+            color: msg.color || "#3b82f6",
+            role: msg.role || "editor",
+            targetX,
+            targetY,
+            renderX: targetX,
+            renderY: targetY,
+            hasCursor: true,
+            tool: msg.tool || "select",
+            selectedIds: Array.isArray(msg.selectedIds) ? msg.selectedIds : [],
+            lastSeen: Date.now(),
+          });
+          this.updatePresenceUI();
+        }
+        return;
+      }
+
+      if (msg.type === "ops" && Array.isArray(msg.ops)) {
+        this.applyingRemote = true;
+        try {
+          const prevTitle = state.title;
+          const updated = applyCanvasOps(state, msg.ops);
+          state.title = updated.title;
+          state.nodes = updated.nodes;
+          state.edges = updated.edges;
+          state.stickies = updated.stickies;
+          state.texts = updated.texts.map((text) => normalizeTextItem(text));
+          state.strokes = updated.strokes;
+          restoreImagePreviews();
+
+          if (selection?.id !== undefined) {
+            const listMap = {
+              node: state.nodes,
+              edge: state.edges,
+              sticky: state.stickies,
+              text: state.texts,
+            };
+            const list = listMap[selection.type];
+            const found = Array.isArray(list)
+              ? list.find((item) => String(item.id) === String(selection.id))
+              : null;
+            if (found) {
+              selection.item = found;
+            } else {
+              clearSelection();
+            }
+          }
+
+          if (state.title !== prevTitle) {
+            const titleInput = document.getElementById("boardTitleInput");
+            if (titleInput && document.activeElement !== titleInput) {
+              titleInput.value = state.title;
+              autoResizeBoardTitleInput();
+            }
+          }
+
+          this.lastSyncedSnapshot = createSyncSnapshot(state);
+          setSaveStatus("Saved");
+        } catch (err) {
+          console.warn("Failed to apply remote ops:", err);
+        } finally {
+          this.applyingRemote = false;
+        }
+        return;
+      }
+
+      if (msg.type === "replace" && msg.canvas) {
+        this.applyingRemote = true;
+        try {
+          state.title = msg.title || state.title;
+          state.nodes = Array.isArray(msg.canvas.nodes) ? msg.canvas.nodes : [];
+          state.edges = Array.isArray(msg.canvas.edges) ? msg.canvas.edges : [];
+          state.stickies = Array.isArray(msg.canvas.stickies)
+            ? msg.canvas.stickies
+            : [];
+          state.texts = (
+            Array.isArray(msg.canvas.texts) ? msg.canvas.texts : []
+          ).map((text) => normalizeTextItem(text));
+          state.strokes = Array.isArray(msg.canvas.strokes)
+            ? msg.canvas.strokes
+            : [];
+          restoreImagePreviews();
+          const titleInput = document.getElementById("boardTitleInput");
+          if (titleInput) titleInput.value = state.title;
+          autoResizeBoardTitleInput();
+          clearSelection();
+          this.lastSyncedSnapshot = createSyncSnapshot(state);
+          showToast("Board updated from saved version");
+        } finally {
+          this.applyingRemote = false;
+        }
+      }
+    },
+
+    queueLocalSync(immediate = false) {
+      if (!this.isLive() || this.applyingRemote || !this.canEdit()) return;
+      if (immediate) {
+        clearTimeout(this.opSyncTimer);
+        this.opSyncTimer = null;
+        this.flushLocalOps();
+        return;
+      }
+      if (this.opSyncTimer) return;
+      this.opSyncTimer = setTimeout(() => {
+        this.opSyncTimer = null;
+        this.flushLocalOps();
+      }, 55);
+    },
+
+    flushLocalOps() {
+      if (!this.isLive() || this.applyingRemote || !this.canEdit()) return;
+      if (!this.lastSyncedSnapshot) {
+        this.lastSyncedSnapshot = createSyncSnapshot(state);
+        return;
+      }
+      try {
+        const { ops, nextSnapshot } = computeCanvasOps(
+          this.lastSyncedSnapshot,
+          state,
+        );
+        if (!ops.length) return;
+        this.lastSyncedSnapshot = nextSnapshot;
+        if (ops.length <= 500) {
+          this.ws.send(JSON.stringify({ type: "ops", ops }));
+        } else {
+          for (let i = 0; i < ops.length; i += 400) {
+            this.ws.send(
+              JSON.stringify({ type: "ops", ops: ops.slice(i, i + 400) }),
+            );
+          }
+        }
+        setSaveStatus("Saved");
+      } catch (err) {
+        console.warn("Collab op sync error:", err);
+      }
+    },
+
+    sendCursor(worldX, worldY) {
+      if (!this.isLive()) return;
+      const now = performance.now();
+      const selectedIds = this.getSelectedIds();
+      const selKey = selectedIds.join(",");
+      const moved =
+        this.lastCursorX === null ||
+        Math.hypot(worldX - this.lastCursorX, worldY - this.lastCursorY) > 0.5;
+      const metaChanged =
+        activeTool !== this.lastCursorTool ||
+        selKey !== this.lastCursorSelectionKey;
+      if (!moved && !metaChanged) return;
+      if (now - this.lastCursorSentAt < 35 && !metaChanged) return;
+
+      this.lastCursorSentAt = now;
+      this.lastCursorX = worldX;
+      this.lastCursorY = worldY;
+      this.lastCursorTool = activeTool;
+      this.lastCursorSelectionKey = selKey;
+      try {
+        this.ws.send(
+          JSON.stringify({
+            type: "cursor",
+            x: Math.round(worldX * 10) / 10,
+            y: Math.round(worldY * 10) / 10,
+            tool: activeTool,
+            selectedIds,
+          }),
+        );
+      } catch {
+        // Ignore transient socket error.
+      }
+    },
+
+    drawRemoteSelections() {
+      if (!this.remoteCursors.size) return;
+      const now = Date.now();
+      for (const peer of this.remoteCursors.values()) {
+        if (!Array.isArray(peer.selectedIds) || !peer.selectedIds.length) {
+          continue;
+        }
+        if (now - peer.lastSeen > 15000) continue;
+        peer.selectedIds.forEach((id) => {
+          const node = state.nodes.find((n) => String(n.id) === String(id));
+          const sticky = node
+            ? null
+            : state.stickies.find((s) => String(s.id) === String(id));
+          const target = node || sticky;
+          if (!target) return;
+          const w = target.w || (sticky ? 170 : 195);
+          const h = target.h || (sticky ? 140 : 86);
+          ctx.save();
+          ctx.strokeStyle = peer.color || "#3b82f6";
+          ctx.lineWidth = 2.2 / Math.max(0.4, state.camera.zoom);
+          ctx.setLineDash([5 / Math.max(0.4, state.camera.zoom), 3 / Math.max(0.4, state.camera.zoom)]);
+          ctx.strokeRect(target.x - 4, target.y - 4, w + 8, h + 8);
+          ctx.setLineDash([]);
+          ctx.restore();
+        });
+      }
+    },
+
+    drawRemoteCursors() {
+      if (!this.remoteCursors.size) return;
+      const now = Date.now();
+      for (const peer of this.remoteCursors.values()) {
+        if (!peer.hasCursor) continue;
+        const idleMs = now - peer.lastSeen;
+        if (idleMs > 30000) continue;
+        const alpha = idleMs > 6000 ? Math.max(0.28, 1 - (idleMs - 6000) / 10000) : 1;
+
+        peer.renderX += (peer.targetX - peer.renderX) * 0.28;
+        peer.renderY += (peer.targetY - peer.renderY) * 0.28;
+        const sp = worldToScreen(peer.renderX, peer.renderY);
+        if (
+          sp.x < -120 ||
+          sp.y < -80 ||
+          sp.x > window.innerWidth + 120 ||
+          sp.y > window.innerHeight + 80
+        ) {
+          continue;
+        }
+
+        const color = peer.color || "#3b82f6";
+        const label = String(peer.name || "Collaborator");
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(sp.x, sp.y);
+
+        // Crisp screen-space cursor arrow with subtle shadow + white outline
+        ctx.shadowColor = "rgba(0, 0, 0, 0.35)";
+        ctx.shadowBlur = 5;
+        ctx.shadowOffsetY = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, 17);
+        ctx.lineTo(4.6, 13.1);
+        ctx.lineTo(8.2, 20.2);
+        ctx.lineTo(10.8, 18.8);
+        ctx.lineTo(7.3, 11.9);
+        ctx.lineTo(12.6, 11.4);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+
+        // Username pill label
+        ctx.shadowBlur = 4;
+        ctx.font =
+          "600 11px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
+        const textW = Math.ceil(ctx.measureText(label).width);
+        const pillX = 12;
+        const pillY = 16;
+        const pillW = textW + 14;
+        const pillH = 20;
+        const radius = 10;
+
+        ctx.beginPath();
+        ctx.moveTo(pillX + radius, pillY);
+        ctx.lineTo(pillX + pillW - radius, pillY);
+        ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + radius);
+        ctx.lineTo(pillX + pillW, pillY + pillH - radius);
+        ctx.quadraticCurveTo(
+          pillX + pillW,
+          pillY + pillH,
+          pillX + pillW - radius,
+          pillY + pillH,
+        );
+        ctx.lineTo(pillX + radius, pillY + pillH);
+        ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillH - radius);
+        ctx.lineTo(pillX, pillY + radius);
+        ctx.quadraticCurveTo(pillX, pillY, pillX + radius, pillY);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(255,255,255,0.45)";
+        ctx.stroke();
+
+        ctx.shadowColor = "transparent";
+        ctx.fillStyle = "#ffffff";
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, pillX + 7, pillY + pillH / 2 + 0.5);
+        ctx.restore();
+      }
+    },
+  };
 
   // User & Saved Boards Storage
   const STORAGE_BOARDS_KEY = "archflow_boards_v1";
@@ -687,6 +1333,11 @@ const archflowApi = {
   }
 
   function markDirty() {
+    if (collabClient.applyingRemote) return;
+    if (collabClient.isLive()) {
+      collabClient.queueLocalSync();
+      return;
+    }
     const dot = document.getElementById("saveStatusDot");
     const lbl = document.getElementById("saveStatusLabel");
     if (dot && lbl) {
@@ -743,7 +1394,7 @@ const archflowApi = {
   }
 
   function undo() {
-    if (!undoStack.length) return;
+    if (!undoStack.length || !collabClient.canEdit()) return;
     redoStack.push(cloneStateForHistory());
     const prev = undoStack.pop();
     Object.assign(state, prev);
@@ -751,11 +1402,12 @@ const archflowApi = {
     document.getElementById("boardTitleInput").value = state.title;
     autoResizeBoardTitleInput();
     clearSelection();
+    collabClient.queueLocalSync(true);
     showToast("Undid last action");
   }
 
   function redo() {
-    if (!redoStack.length) return;
+    if (!redoStack.length || !collabClient.canEdit()) return;
     undoStack.push(cloneStateForHistory());
     const next = redoStack.pop();
     Object.assign(state, next);
@@ -763,10 +1415,22 @@ const archflowApi = {
     document.getElementById("boardTitleInput").value = state.title;
     autoResizeBoardTitleInput();
     clearSelection();
+    collabClient.queueLocalSync(true);
     showToast("Redid action");
   }
 
   function persistCurrentBoard(silent = false) {
+    if (collabClient.isShareSession()) {
+      if (collabClient.isLive()) {
+        collabClient.queueLocalSync(true);
+        setSaveStatus("Saved");
+        if (!silent) showToast("Synced live with collaborators");
+      }
+      return;
+    }
+    if (collabClient.isLive()) {
+      collabClient.queueLocalSync(true);
+    }
     const boards = getSavedBoards();
     const serializable = getSerializableBoard();
     const idx = boards.findIndex((b) => b.id === state.id);
@@ -803,6 +1467,14 @@ const archflowApi = {
       .then(() => {
         setSaveStatus("Saved");
         refreshBoardsFromApi();
+        if (
+          archflowApi.getToken() &&
+          !collabClient.isShareSession() &&
+          serializable.id &&
+          !String(serializable.id).startsWith("b_")
+        ) {
+          collabClient.connect({ boardId: serializable.id });
+        }
       })
       .catch((error) => {
         console.warn(error);
@@ -1228,6 +1900,15 @@ const archflowApi = {
     autoResizeBoardTitleInput();
     updateZoomReadout();
     clearSelection();
+    if (
+      archflowApi.getToken() &&
+      !collabClient.applyingRemote &&
+      !collabClient.isShareSession() &&
+      b.id &&
+      !String(b.id).startsWith("b_")
+    ) {
+      collabClient.connect({ boardId: b.id });
+    }
   }
 
   function escapeHtml(str) {
@@ -2188,6 +2869,7 @@ const archflowApi = {
     state.edges.forEach(drawAppleEdge);
     state.texts.forEach(drawTextLabel);
     drawStrokes();
+    collabClient.drawRemoteSelections();
 
     // Live Connector Line Preview
     if (activeTool === "connect" && connectStartNodeId) {
@@ -2209,6 +2891,7 @@ const archflowApi = {
     }
 
     ctx.restore();
+    collabClient.drawRemoteCursors();
     updateDocActionCapsulePosition();
     updateStickyActionCapsulePosition();
     requestAnimationFrame(renderLoop);
@@ -2586,6 +3269,11 @@ const archflowApi = {
       return;
     }
 
+    if (!collabClient.canEdit()) {
+      showToast("View-only link — ask the owner for an edit link to change this board");
+      return;
+    }
+
     if (activeTool === "pen") {
       if (eraserMode) {
         pushHistory();
@@ -2704,17 +3392,22 @@ const archflowApi = {
 
     if (isDrawingStroke && currentStroke) {
       currentStroke.points.push(w);
+      collabClient.sendCursor(w.x, w.y);
       return;
     }
 
     if (isErasing) {
       eraseStrokeAtPoint(w);
+      collabClient.queueLocalSync();
+      collabClient.sendCursor(w.x, w.y);
       return;
     }
 
     if (isDragging && selection && selection.item) {
       selection.item.x = snapVal(w.x - dragOffset.x);
       selection.item.y = snapVal(w.y - dragOffset.y);
+      collabClient.queueLocalSync();
+      collabClient.sendCursor(w.x, w.y);
       return;
     }
 
@@ -2751,6 +3444,7 @@ const archflowApi = {
       : activeTool === "pan" || spacePressed
         ? "grab"
         : "default";
+    collabClient.sendCursor(w.x, w.y);
   });
 
   canvas.addEventListener("pointerup", () => {
@@ -2760,13 +3454,20 @@ const archflowApi = {
         activeTool === "pan" || spacePressed ? "grab" : "default";
     }
     if (isDrawingStroke && currentStroke) {
-      if (currentStroke.points.length > 1) state.strokes.push(currentStroke);
+      if (currentStroke.points.length > 1) {
+        state.strokes.push(currentStroke);
+        collabClient.queueLocalSync(true);
+      }
       currentStroke = null;
       isDrawingStroke = false;
     }
     if (isErasing) {
       scheduleBoardAutoSave();
+      collabClient.queueLocalSync(true);
       isErasing = false;
+    }
+    if (isDragging) {
+      collabClient.queueLocalSync(true);
     }
     if (activeTool === "connect" && connectStartNodeId) {
       const hit = hitTest(pointerWorld.x, pointerWorld.y);
@@ -4520,7 +5221,7 @@ const archflowApi = {
       mode === "share" ? "Share this board" : "Version history";
     document.getElementById("cloudBoardToolsSubtitle").textContent =
       mode === "share"
-        ? "Create and revoke read-only links for this cloud board."
+        ? "Create view-only or live collaborative edit links for this cloud board."
         : "Browse saved snapshots, preview them, and restore an earlier state.";
     document
       .getElementById("shareManagementSection")
@@ -4535,6 +5236,9 @@ const archflowApi = {
 
     try {
       await syncCurrentBoardForCloud();
+      if (state.id && !collabClient.isShareSession()) {
+        collabClient.connect({ boardId: state.id });
+      }
       if (mode === "share") {
         await loadBoardShareList();
       } else {
@@ -4572,9 +5276,11 @@ const archflowApi = {
       stateLabel.className = "text-[11px] font-semibold";
       const linkType =
         share.access_type === "private" ? "Private · invite-only" : "Public";
+      const roleLabel =
+        share.role === "editor" ? "Can edit live" : "View only";
       stateLabel.textContent = revoked
-        ? `Revoked · ${linkType}`
-        : `Active · ${linkType}`;
+        ? `Revoked · ${linkType} · ${roleLabel}`
+        : `Active · ${linkType} · ${roleLabel}`;
       stateLabel.style.color = revoked ? "var(--label-secondary)" : "#34d399";
       const created = document.createElement("p");
       created.className = "text-[10px]";
@@ -4641,6 +5347,7 @@ const archflowApi = {
       const button = event.currentTarget;
       button.disabled = true;
       const accessType = document.getElementById("shareAccessType").value;
+      const role = document.getElementById("shareRoleType")?.value || "viewer";
       const emails =
         accessType === "private"
           ? document
@@ -4649,19 +5356,27 @@ const archflowApi = {
               .map((email) => email.trim())
               .filter(Boolean)
           : [];
-      setCloudBoardToolsStatus("Creating a read-only link...");
+      setCloudBoardToolsStatus(
+        role === "editor"
+          ? "Creating a live collaborative edit link..."
+          : "Creating a read-only link...",
+      );
       try {
         const result = await archflowApi.createBoardShare(state.id, {
           accessType,
+          role,
           emails,
         });
-        const url = new URL("shared.html", window.location.href);
-        url.searchParams.set("token", result.token);
+        const url =
+          role === "editor"
+            ? new URL("index.html", window.location.href)
+            : new URL("shared.html", window.location.href);
+        url.searchParams.set(role === "editor" ? "share" : "token", result.token);
         document.getElementById("shareLinkValue").value = url.href;
         document.getElementById("createdShareLink").classList.remove("hidden");
         await loadBoardShareList();
         setCloudBoardToolsStatus(
-          `${accessType === "private" ? "Private" : "Public"} link created. Copy it now; the token is not stored in plain text.`,
+          `${accessType === "private" ? "Private" : "Public"} ${role === "editor" ? "live edit" : "read-only"} link created. Copy it now; the token is not stored in plain text.`,
         );
       } catch (error) {
         setCloudBoardToolsStatus(error.message, true);
@@ -5391,6 +6106,10 @@ const archflowApi = {
   // Board Title Input
   const titleInput = document.getElementById("boardTitleInput");
   titleInput.addEventListener("input", () => {
+    if (!collabClient.canEdit()) {
+      titleInput.value = state.title;
+      return;
+    }
     state.title = titleInput.value;
     autoResizeBoardTitleInput();
     markDirty();
@@ -5431,6 +6150,12 @@ const archflowApi = {
     }
   });
 
+  window.addEventListener("beforeunload", () => {
+    if (collabClient.isLive()) {
+      collabClient.flushLocalOps();
+    }
+  });
+
   // Initialize App
   window.onload = function () {
     initBarbaTransitions();
@@ -5468,6 +6193,37 @@ const archflowApi = {
           "Sign in with an email invited to view this private link.",
         );
       }
+    }
+
+    const shareLinkToken = urlParams.get("share");
+    if (shareLinkToken) {
+      const startSharedSession = async () => {
+        if (archflowApi.getToken()) {
+          try {
+            const user = await archflowApi.getMe();
+            archflowApi.setSession(archflowApi.getToken(), user);
+            setAuthenticationState(true);
+            refreshProfileUI();
+          } catch {
+            archflowApi.logout();
+            setAuthenticationState(false);
+            refreshProfileUI();
+          }
+        }
+        let guestName = null;
+        if (!archflowApi.getToken()) {
+          const savedGuest = sessionStorage.getItem("loom_guest_name") || "";
+          const chosen = window.prompt(
+            "Enter your name to appear on your live cursor:",
+            savedGuest || "Guest",
+          );
+          guestName = (chosen || "Guest").trim().slice(0, 36) || "Guest";
+          sessionStorage.setItem("loom_guest_name", guestName);
+        }
+        collabClient.connect({ shareToken: shareLinkToken, guestName });
+      };
+      void startSharedSession();
+      return;
     }
 
     if (archflowApi.getToken()) {

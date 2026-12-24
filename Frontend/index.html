@@ -389,11 +389,29 @@
             </button>
           </div>
 
-          <!-- Right Pill: Export -->
+          <!-- Right Pill: Presence + Import + Export -->
           <div
             id="exportMenuWrapper"
             class="flex items-center gap-1.5 pointer-events-auto relative"
           >
+            <div
+              id="collabPresenceBar"
+              class="hidden apple-glass px-2 py-1 rounded-full flex items-center gap-1.5"
+              title="Live collaboration status"
+            >
+              <span
+                id="collabStatusDot"
+                class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"
+              ></span>
+              <div
+                id="collabAvatars"
+                class="flex items-center -space-x-1.5"
+              ></div>
+              <span
+                id="collabRoleBadge"
+                class="hidden text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300"
+              ></span>
+            </div>
             <button
               id="btnImportMermaid"
               type="button"
@@ -2883,25 +2901,42 @@
                 "
               >
                 Public links can be opened by anyone with the URL. Private links
-                require sign-in from an invited email address. Shared boards are
-                read-only; embedded file attachments are not included.
+                require sign-in from an invited email address. Choose
+                <strong>Can edit</strong> to let people edit together live with
+                named cursor arrows.
               </div>
-              <label class="flex flex-col gap-1.5 text-[11px] font-medium">
-                Link access
-                <select
-                  id="shareAccessType"
-                  class="rounded-xl px-3 py-2 text-xs"
-                  style="
-                    background: var(--pill-bg);
-                    color: var(--label-primary);
-                  "
-                >
-                  <option value="public">Public — anyone with the link</option>
-                  <option value="private">
-                    Private — invited email addresses only
-                  </option>
-                </select>
-              </label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="flex flex-col gap-1.5 text-[11px] font-medium">
+                  Link access
+                  <select
+                    id="shareAccessType"
+                    class="rounded-xl px-3 py-2 text-xs"
+                    style="
+                      background: var(--pill-bg);
+                      color: var(--label-primary);
+                    "
+                  >
+                    <option value="public">Public — anyone with the link</option>
+                    <option value="private">
+                      Private — invited email addresses only
+                    </option>
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1.5 text-[11px] font-medium">
+                  Permission
+                  <select
+                    id="shareRoleType"
+                    class="rounded-xl px-3 py-2 text-xs"
+                    style="
+                      background: var(--pill-bg);
+                      color: var(--label-primary);
+                    "
+                  >
+                    <option value="viewer">View only — read-only diagram</option>
+                    <option value="editor">Can edit — live multiplayer canvas</option>
+                  </select>
+                </label>
+              </div>
               <div
                 id="shareInviteEmailsWrap"
                 class="hidden flex flex-col gap-1.5"

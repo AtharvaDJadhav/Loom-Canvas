@@ -2,6 +2,7 @@ import express from "express";
 import { GoogleGenAI, Type } from "@google/genai";
 import { requireAuth } from "../middleware/auth.js";
 import { applyArchitecturePatch } from "../../Frontend/architecture.mjs";
+import { isProduction } from "../lib/envCheck.js";
 
 const router = express.Router();
 router.use(requireAuth);
@@ -10,6 +11,7 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const MODEL = "gemini-3.5-flash-lite";
 
 function getSafeErrorDetails(err) {
+  if (isProduction()) return undefined;
   const message = err instanceof Error ? err.message : String(err);
   const apiKey = process.env.GEMINI_API_KEY;
   const redactedMessage = apiKey ? message.split(apiKey).join("[redacted]") : message;
@@ -19,9 +21,14 @@ function getSafeErrorDetails(err) {
 // POST /api/ai/generate — Generate architecture nodes & edges from a text prompt
 router.post("/generate", async (req, res) => {
   try {
-    const { prompt } = req.body;
-    if (!prompt?.trim()) {
+    const { prompt } = req.body || {};
+    if (typeof prompt !== "string" || !prompt.trim()) {
       return res.status(400).json({ error: "Architecture prompt is required" });
+    }
+    if (prompt.length > 4000) {
+      return res
+        .status(400)
+        .json({ error: "Architecture prompt must be at most 4000 characters" });
     }
 
     const systemInstruction = `You are a Principal Systems Architect for Loom.
@@ -244,11 +251,16 @@ Allowed tiers are CLIENT, EDGE, SERVICE, ASYNC, DATA, EXTERNAL. New node positio
 // POST /api/ai/review — Audit an existing board for bottlenecks & improvements
 router.post("/review", async (req, res) => {
   try {
-    const { nodes = [], edges = [], goal = "" } = req.body;
+    const { nodes = [], edges = [], goal = "" } = req.body || {};
     if (!Array.isArray(nodes) || nodes.length === 0) {
       return res
         .status(400)
         .json({ error: "Add at least one node to review the architecture" });
+    }
+    if (nodes.length > 500 || !Array.isArray(edges) || edges.length > 1000) {
+      return res
+        .status(400)
+        .json({ error: "Board exceeds AI review limits (500 nodes / 1000 edges)" });
     }
 
     const condensedNodes = nodes.map((n) => ({
@@ -292,7 +304,17 @@ Provide a concise, actionable architectural review covering:
 // POST /api/ai/mermaid — Generate clean Mermaid flowchart code from current board
 router.post("/mermaid", async (req, res) => {
   try {
-    const { nodes = [], edges = [] } = req.body;
+    const { nodes = [], edges = [] } = req.body || {};
+    if (
+      !Array.isArray(nodes) ||
+      !Array.isArray(edges) ||
+      nodes.length > 500 ||
+      edges.length > 1000
+    ) {
+      return res
+        .status(400)
+        .json({ error: "Board exceeds Mermaid export limits (500 nodes / 1000 edges)" });
+    }
     const prompt = `Convert these system architecture nodes and edges into valid Mermaid.js flowchart syntax (start with "flowchart LR"). Return ONLY raw Mermaid code without markdown fences.
 Nodes: ${JSON.stringify(nodes)}
 Edges: ${JSON.stringify(edges)}`;
