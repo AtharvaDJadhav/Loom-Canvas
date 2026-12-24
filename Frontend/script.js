@@ -1056,7 +1056,7 @@ const archflowApi = {
     }
 
     loader.style.display = "flex";
-    loader.classList.add("is-active");
+    loader.classList.add("is-active", "is-covered");
     window.gsap.set(columns, { yPercent: 0, opacity: 1 });
 
     return new Promise((resolve) => {
@@ -1069,7 +1069,7 @@ const archflowApi = {
       };
       const finish = () => {
         cleanup();
-        loader.classList.remove("is-active");
+        loader.classList.remove("is-active", "is-covered");
         loader.style.display = "none";
         resizeCanvas();
         resolve();
@@ -1078,6 +1078,7 @@ const archflowApi = {
         if (event.animationName !== "loom-loader-cycle") return;
         cleanup();
         logo.classList.add("is-exiting");
+        loader.classList.remove("is-covered");
         window.gsap.to(columns, {
           yPercent: -102,
           duration: 0.68,
@@ -1117,7 +1118,7 @@ const archflowApi = {
       return Promise.resolve();
     }
 
-    loader.classList.remove("is-exiting");
+    loader.classList.remove("is-exiting", "is-covered");
     const logo = loader.querySelector(".archflow-loader__logo");
     if (logo) window.gsap.set(logo, { clearProps: "opacity,transform" });
     loader.style.display = "flex";
@@ -1133,7 +1134,10 @@ const archflowApi = {
           from: "start",
         },
         ease: "power4.inOut",
-        onComplete: resolve,
+        onComplete: () => {
+          loader.classList.add("is-covered");
+          resolve();
+        },
       });
     });
   }

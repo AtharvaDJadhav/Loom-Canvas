@@ -73,15 +73,24 @@ body {
   gap: 0;
   width: 100%;
   height: 100%;
+  background: transparent;
+}
+
+.archflow-loader.is-covered .archflow-loader__cols {
+  background: #0d0e12;
 }
 
 .archflow-loader__col {
   position: relative;
-  left: -1px;
-  width: calc(100% + 2px);
+  left: -2px;
+  width: calc(100% + 4px);
   height: 100%;
   background: #0d0e12;
+  box-shadow:
+    -2px 0 0 #0d0e12,
+    2px 0 0 #0d0e12;
   will-change: transform;
+  transform: translate3d(0, 0, 0);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
