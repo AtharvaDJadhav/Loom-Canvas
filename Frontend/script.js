@@ -185,10 +185,13 @@ const archflowApi = {
     return data.shares || [];
   },
 
-  async createBoardShare(boardId, { accessType = "public", emails = [] } = {}) {
+  async createBoardShare(
+    boardId,
+    { accessType = "public", role = "viewer", emails = [] } = {},
+  ) {
     return this.request(`/api/boards/${encodeURIComponent(boardId)}/shares`, {
       method: "POST",
-      body: { accessType, emails },
+      body: { accessType, role, emails },
     });
   },
 

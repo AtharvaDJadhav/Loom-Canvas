@@ -133,6 +133,11 @@ app.use('/api', (req, res) => {
 app.use(
   express.static(path.resolve(__dirname, '../Frontend'), {
     maxAge: prod ? '1h' : 0,
+    setHeaders: (res, filePath) => {
+      if (/\.(html|js|mjs|css)$/i.test(filePath)) {
+        res.setHeader('Cache-Control', 'no-cache');
+      }
+    },
   }),
 );
 
